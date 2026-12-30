@@ -1,0 +1,399 @@
+// Screens and taps. Rules are in logic.js, files in export.js, saving in store.js.
+(() => {
+  const $ = (q, el) => (el || document).querySelector(q), $$ = (q, el) => [...(el || document).querySelectorAll(q)];
+  const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const { DUTY, MON, DOW } = L, CODES = ["M5", "K2", "M11"];
+  const THEMES = [["blaze", "Blaze", "#0C0A0A,#FFC917,#B03824,#FFFFFF"], ["blaze-white", "Blaze White", "#FFFFFF,#FFC917,#B03824,#1C1817"], ["coffee", "Coffee", "#17100C,#7B4B2A,#D7A56B,#FFFFFF"], ["coffee-white", "Coffee White", "#FBF6F0,#7B4B2A,#D7A56B,#17100C"], ["graphite", "Graphite", "#0E0E10,#5B5F66,#B9BDC4,#FFFFFF"], ["graphite-white", "Graphite White", "#FFFFFF,#B9BDC4,#5B5F66,#0E0E10"]];
+  const FONTS = [["poppins", "Poppins"], ["lato", "Lato"], ["roboto", "Roboto"]];
+  const P = { home: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", grid: "M3 5h18v15H3zM3 10h18M8 5v15M14 5v15M3 15h18", year: "M4 5h16v16H4zM4 10h16M8 2v5M16 2v5M8 14h3M14 14h2M8 17h3", inbox: "M4 4h16v16H4zM4 14h5l1.5 2.5h3L15 14h5", team: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-7 7-7s7 3 7 7M16 3.5a4 4 0 0 1 0 7M18 14.5c2.500 1 4 3.500 4 6.500", gear: "M4 7h10M18 7h2M4 17h2M10 17h10M16 4.500v5M8 14.500v5", undo: "M8 5L3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3", redo: "M16 5l5 5-5 5M21 10H10a6 6 0 0 0 0 12h3", left: "M15 5l-7 7 7 7", right: "M9 5l7 7-7 7", out: "M12 15V3M7 8l5-5 5 5M4 14v6h16v-6", wand: "M4 20L15 9M17 3v4M15 5h4M20 11v3M18.500 12.500h3M8 4v3M6.500 5.500h3", link: "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1", warn: "M12 3l10 18H2zM12 10v5M12 18v.5", ok: "M4 12l5 5L20 6", up: "M12 20V5M6 11l6-6 6 6", down: "M12 4v15M6 13l6 6 6-6", plus: "M12 5v14M5 12h14", more: "M5 12h.01M12 12h.01M19 12h.01", lock: "M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3", x: "M6 6l12 12M18 6L6 18" };
+  const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+  const btn = (act, txt, o = {}) => `<button class="btn ${o.c || ""}" data-act="${act}" ${o.d || ""}>${o.i ? ic(o.i) : ""}<span>${txt}</span></button>`;
+  const icb = (act, i, lab, d = "") => `<button class="icb" data-act="${act}" aria-label="${lab}" title="${lab}" ${d}>${ic(i)}</button>`;
+
+  let S = L.clean(Store.load()) || L.blankState(), guest = null, past = [], future = [], cur = "";
+  const now = () => new Date(), today = () => L.ymOf(now().getFullYear(), now().getMonth());
+  const ui = { tab: "home", ym: today(), g: "", brush: "", sel: null, who: "", stats: true, modal: null, keepX: false };
+  // From the 15th on, the roster being made is next month's.
+  if (now().getDate() >= 15) ui.ym = L.shift(ui.ym, 1);
+  const G = () => S.groups.find((g) => g.id === ui.g) || S.groups[0];
+  const person = (id) => (L.month(S, ui.ym).roll || []).find((p) => p.id === id) || S.people.find((p) => p.id === id);
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+  function persist() {
+    if (guest) return Store.save(S, guest.key);
+    if (!Store.save(S)) toast("Not saved: this browser has no space or blocks storage. Download a backup now.");
+  }
+  // Every change goes through here, so every change can be undone.
+  function change(fn, msg) {
+    past.push(JSON.stringify(S)); if (past.length > 80) past.shift(); future = [];
+    fn(); persist(); render(); if (msg) toast(msg, true);
+  }
+  function travel(from, to) { if (!from.length) return; to.push(JSON.stringify(S)); S = JSON.parse(from.pop()); persist(); render(); }
+  let tt;
+  function toast(t, undo) { const e = $("#toast"); e.innerHTML = `<span>${esc(t)}</span>${undo ? '<button data-act="undo">Undo</button>' : ""}`; e.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("on"), undo ? 5000 : 4000); }
+
+  // ---------- frame ----------
+  const TABS = [["home", "Home", "home"], ["sheet", "Roster", "grid"], ["year", "Year", "year"], ["reqs", "Requests", "inbox"], ["team", "Doctors", "team"]];
+  function render() {
+    const r = document.documentElement, sc = $("#scroll"), x = sc && [sc.scrollLeft, sc.scrollTop], y = scrollY, view = ui.tab + ui.ym + ui.g;
+    r.dataset.theme = S.set.theme; r.dataset.font = S.set.font; r.dataset.weight = S.set.bold ? "bold" : "normal";
+    const bg = getComputedStyle(r).getPropertyValue("--bg").trim(); $('meta[name="theme-color"]').content = bg;
+    const open = S.reqs.filter((q) => !q.done).length;
+    if (guest) $("#app").innerHTML = guest.t === "ask" ? askView() : guestTop() + `<main class="wide">${sheetView()}</main>`;
+    else $("#app").innerHTML = `<header class="top"><div class="brand"><i class="logo gl m5"></i><b>Roster Maker</b></div><div class="tools">${icb("undo", "undo", "Undo", past.length ? "" : "disabled")}${icb("redo", "redo", "Redo", future.length ? "" : "disabled")}${icb("settings", "gear", "Settings")}</div></header>
+      <nav class="nav">${TABS.map(([k, t, i]) => `<button data-act="tab" data-v="${k}" ${ui.tab === k ? 'aria-current="page"' : ""}>${ic(i)}<span>${t}</span>${k === "reqs" && open ? `<em>${open}</em>` : ""}</button>`).join("")}</nav>
+      <main class="${ui.tab === "sheet" ? "wide" : ""}">${{ home, sheet: sheetView, year: yearView, reqs: reqView, team: teamView }[ui.tab]()}</main>`;
+    const s2 = $("#scroll"); if (s2 && x && cur === view) { s2.scrollLeft = x[0]; s2.scrollTop = x[1]; }
+    if (cur === view) scrollTo(0, y); else if (cur.replace(/\d{4}-\d\d.*/, "") !== ui.tab) scrollTo(0, 0);
+    cur = view; if (ui.modal) drawModal();
+  }
+  const monthNav = () => `<div class="mnav">${icb("mon", "left", "Previous month", 'data-v="-1"')}<button class="mname" data-act="pickMonth">${L.label(ui.ym)}</button>${icb("mon", "right", "Next month", 'data-v="1"')}</div>`;
+  const groupSeg = () => `<div class="seg" role="tablist">${S.groups.map((g) => `<button role="tab" data-act="group" data-v="${g.id}" aria-selected="${g.id === G().id}">${esc(g.name)}</button>`).join("")}</div>`;
+  const chip = (v) => `<b class="chip gl ${v.toLowerCase()}">${v}</b>`;
+
+  // ---------- home ----------
+  function home() {
+    const ym = ui.ym, h = now().getHours(), base = now(); if (h < 7) base.setDate(base.getDate() - 1);
+    const tm = L.ymOf(base.getFullYear(), base.getMonth()), td = base.getDate(), night = h >= 19 || h < 7;
+    const pr = S.groups.map((g) => L.progress(S, ym, g)), all = Math.floor(pr.reduce((a, b) => a + b, 0) / pr.length);
+    const reqs = S.reqs.filter((r) => r.ym === ym), open = S.reqs.filter((r) => !r.done).length;
+    const cards = S.groups.map((g, i) => {
+      const is = L.issues(S, ym, g), bad = is.filter((x) => x.sev === "bad").length, n = L.roll(S, ym, g.id).length;
+      return `<button class="gcard gl ${["c1", "c2", "c3"][i % 3]}" data-act="openGroup" data-v="${g.id}"><div><h2>${esc(g.name)} roster</h2><p>${plural(n, "doctor")}</p></div>${ring(pr[i])}
+        <div class="gfoot"><span>${pr[i] === 0 ? "Not started" : bad ? ic("warn") + plural(bad, "thing") + " to fix" : pr[i] >= 100 ? ic("ok") + "Ready to send" : "No clashes so far"}</span><span class="go">Open ${ic("right")}</span></div></button>`;
+    }).join("");
+    const on = S.groups.flatMap((g) => L.roll(S, tm, g.id).map((p) => ({ p, g, v: L.get(S, tm, p.id, td) }))).filter((x) => DUTY[x.v] && (night ? DUTY[x.v].night : DUTY[x.v].day));
+    return `<section class="hero gl c3"><div>${monthNav()}<p>${all >= 100 ? "Every shift is covered." : all ? "of all shifts are covered so far." : "Nothing placed yet. Start with a roster below."}</p></div><div class="big">${all}<small>%</small></div><div class="bar"><i style="width:${all}%"></i></div></section>
+      <section class="gcards">${cards}</section>
+      <section class="tiles">
+        <button class="tile gl k2" data-act="tab" data-v="reqs"><b>${open}</b><span>new ${open === 1 ? "request" : "requests"}</span></button>
+        <button class="tile gl m5" data-act="tab" data-v="year"><b>${L.parse(ym).y}</b><span>year calendar</span></button>
+        <button class="tile gl m11" data-act="shareFill"><b>${ic("link")}</b><span>send blank roster</span></button>
+        <button class="tile gl k2" data-act="export"><b>${ic("out")}</b><span>Excel, PDF, picture</span></button></section>
+      <div class="two"><section class="card"><h3>${night ? "On duty tonight" : "On duty now"} <small>${td} ${MON[L.parse(tm).m]}</small></h3>${on.length ? `<ul class="list">${on.map((x) => `<li>${chip(x.v)}<span>${esc(x.p.name)}</span><small>${esc(x.g.name)}</small></li>`).join("")}</ul>` : `<p class="mute">No roster is placed for ${MON[L.parse(tm).m]} yet.</p>`}</section>
+      ${S.groups.map((g) => `<section class="card"><h3>${esc(g.name)} balance <small>${L.label(ym)}</small></h3>${balance(ym, g)}</section>`).join("")}</div>
+      ${reqs.length ? `<section class="card"><h3>Requests for ${L.label(ym)}</h3>${reqList(reqs)}</section>` : ""}`;
+  }
+  const ring = (v) => `<svg class="ring" viewBox="0 0 64 64" role="img" aria-label="${v}% covered"><circle cx="32" cy="32" r="27"/><circle class="v" cx="32" cy="32" r="27" stroke-dasharray="${(v / 100) * 169.6} 170" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle">${v}%</text></svg>`;
+  function balance(ym, g) {
+    const rows = L.roll(S, ym, g.id).map((p) => ({ p, c: L.count(S, ym, p.id) })), max = Math.max(1, ...rows.map((r) => r.c.total));
+    if (!rows.length) return '<p class="mute">Add doctors first.</p>';
+    return `<div class="bal">${rows.map(({ p, c }) => `<div title="${esc(p.name)}: ${c.M5} M5, ${c.K2} K2, ${c.M11} M11, total ${c.total}"><span>${esc(p.name)}</span><i class="track">${CODES.map((k) => (c[k] ? `<i class="${k.toLowerCase()}" style="width:${(100 * c[k] * DUTY[k].pts) / max}%"></i>` : "")).join("")}</i><b>${c.total}</b></div>`).join("")}</div><div class="key">${CODES.map((k) => `<span><i class="${k.toLowerCase()}"></i>${k}</span>`).join("")}<span>M11 counts as 2</span></div>`;
+  }
+
+  // ---------- roster sheet ----------
+  function sheetView() {
+    const ym = ui.ym, g = G(), N = L.daysIn(ym), people = L.roll(S, ym, g.id), q = L.need(S, ym, g), m = L.month(S, ym), isNow = ym === today(), td = now().getDate();
+    const D = Array.from({ length: N }, (_, i) => i + 1), fri = (d) => L.dow(ym, d) === 5;
+    const cls = (d) => (fri(d) ? " fri" : "") + (isNow && d === td ? " tdy" : "");
+    const head = `<tr><th class="nm corner">${MON[L.parse(ym).m].slice(0, 3).toUpperCase()}.${String(L.parse(ym).y).slice(2)}</th>${D.map((d) => `<th class="dh${cls(d)}"><button data-act="day" data-d="${d}" aria-label="${d} ${MON[L.parse(ym).m]}">${d}<small>${DOW[L.dow(ym, d)]}</small></button></th>`).join("")}<th class="t">M5</th><th class="t">K2</th><th class="t">M11</th><th class="t tot">Total</th></tr>`;
+    const body = people.map((p, i) => {
+      const c = L.count(S, ym, p.id);
+      const cells = D.map((d) => {
+        const v = L.get(S, ym, p.id, d), is = L.cellIssue(S, ym, p.id, d), rq = L.reqOn(S, ym, p.id, d), mk = L.flag(S, ym, "mark", p.id, d), lk = L.flag(S, ym, "lock", p.id, d), sel = ui.sel && ui.sel.pid === p.id && ui.sel.d === d;
+        return `<td class="c${cls(d)}${sel ? " sel" : ""}${mk ? " mk-" + mk : ""}" data-act="cell" data-p="${p.id}" data-d="${d}"${is ? ` title="${esc(is.text)}"` : ""}>${v ? `<b class="${v === "X" ? "x" : "gl " + v.toLowerCase()}${is ? " is-" + is.sev : ""}">${v}</b>` : rq ? '<b class="rq">ask</b>' : ""}${lk ? '<i class="lk"></i>' : ""}</td>`;
+      }).join("");
+      return `<tr><th class="nm"><button data-act="${guest ? "none" : "editPerson"}" data-v="${p.id}"><span>${esc(p.name)}</span>${S.set.showId && p.emp ? `<small>${esc(p.emp)}</small>` : ""}</button></th>${cells}<td class="t">${c.M5}</td><td class="t">${c.K2}</td><td class="t">${c.M11}</td><td class="t tot">${c.total}</td></tr>${p.gap && i < people.length - 1 ? `<tr class="gap"><th class="nm"></th>${D.map((d) => `<td class="${cls(d)}"></td>`).join("")}<td colspan="4"></td></tr>` : ""}`;
+    }).join("");
+    const cv = (k, t) => `<tr class="cov"><th class="nm">${t} <small>needs ${q[k]}</small></th>${D.map((d) => { const n = L.cover(S, ym, g, d)[k]; return `<td class="${n === q[k] ? "ok" : n < q[k] ? "low" : "hi"}">${n}</td>`; }).join("")}<td colspan="4"></td></tr>`;
+    const is = L.issues(S, ym, g), placed = people.some((p) => m.cells[p.id]);
+    const pal = `<div class="pal" role="toolbar" aria-label="Duty to place">${["M5", "K2", "M11", "X"].map((k) => `<button class="gl ${k.toLowerCase()}" data-act="brush" data-v="${k}" aria-pressed="${ui.brush === k}">${k}</button>`).join("")}<button class="gl er" data-act="brush" data-v="-" aria-pressed="${ui.brush === "-"}">Erase</button></div>`;
+    return `${guest ? "" : `<div class="bar1">${monthNav()}${groupSeg()}</div>
+      <div class="acts">${btn("auto", "Auto draft", { i: "wand", c: "gl m5" })}${btn("export", "Excel, PDF", { i: "out", c: "gl m11" })}${btn("shareFill", "Send blank", { i: "link" })}${btn("sheetMore", "More", { i: "more" })}</div>`}
+      <h1 class="stitle">${guest ? esc(L.title(S, ym, g)) : `<button data-act="editTitle" title="Change the title">${esc(L.title(S, ym, g))}</button>`}</h1>
+      ${m.roll && !guest ? `<div class="note">This month keeps the names it was made with. ${btn("unfreeze", "Use the present doctors list")}</div>` : ""}
+      ${people.length ? `<div class="scroll" id="scroll" tabindex="0" aria-label="Roster sheet"><table class="sheet"><thead>${head}</thead><tbody>${body}${cv("m", "Morning")}${cv("n", "Night")}</tbody></table></div>` : `<div class="card empty"><p>No doctors in this roster yet.</p>${btn("addPerson", "Add doctor", { i: "plus", c: "gl m5" })}</div>`}
+      ${pal}<p class="hint">${ui.brush ? `Tap the boxes to ${ui.brush === "-" ? "empty them" : "place " + ui.brush}. Tap the button again to stop.` : "Choose a duty below, then tap the boxes. Or tap one box to pick its duty."}</p>
+      ${guest ? "" : `<div class="two"><section class="card"><h3>Directions under the sheet</h3><textarea id="dir" data-in="dir" rows="5" placeholder="Written under the table in Excel, PDF and picture">${esc(m.dir[g.id] || "")}</textarea>${prevDir(g) ? btn("copyDir", "Copy from last month") : ""}</section>
+      <section class="card"><h3>To check <small>${is.length || "nothing"}</small></h3>${!placed ? '<p class="mute">Checks appear once duties are placed.</p>' : is.length ? `<ul class="list chk">${is.slice(0, 60).map((x) => `<li class="${x.sev}"><button data-act="goto" data-d="${x.d}" data-p="${x.pid || ""}"><b>${x.d}</b><span>${esc(x.text)}</span></button></li>`).join("")}</ul>` : `<p>${ic("ok")} Every shift is covered and everybody has rest.</p>`}</section></div>`}`;
+  }
+  const prevDir = (g) => { const d = L.month(S, L.shift(ui.ym, -1)).dir[g.id]; return !L.month(S, ui.ym).dir[g.id] && d; };
+
+  function place(pid, d, v) {
+    change(() => {
+      L.put(S, ui.ym, "cells", pid, d, v);
+      if (!v) L.put(S, ui.ym, "lock", pid, d, 0);
+    });
+  }
+  function tapCell(pid, d) {
+    const was = L.get(S, ui.ym, pid, d), base = guest && guest.base[pid] && guest.base[pid][d];
+    ui.sel = { pid, d };
+    if (base) { render(); return toast("This one was already placed. Leave it as it is."); }
+    if (!ui.brush) { render(); return openModal("cell", { pid, d }); }
+    if (L.flag(S, ui.ym, "lock", pid, d) && !guest) { render(); toast("This duty is locked"); return openModal("cell", { pid, d }); }
+    const v = ui.brush === "-" || was === ui.brush ? "" : ui.brush;
+    if (v !== was) place(pid, d, v); else render();
+    const q = DUTY[v] && L.reqOn(S, ui.ym, pid, d); if (q) toast(`${person(pid).name} asked to be off on ${d} ${MON[L.parse(ui.ym).m]}`, true);
+  }
+
+  // ---------- year ----------
+  function yearView() {
+    const y = L.parse(ui.ym).y, g = G(), people = S.people.filter((p) => p.g === g.id), who = people.find((p) => p.id === ui.who);
+    const minis = MON.map((name, i) => {
+      const ym = L.ymOf(y, i), N = L.daysIn(ym), used = L.roll(S, ym, g.id).some((p) => L.month(S, ym).cells[p.id]), q = L.need(S, ym, g), pr = used ? L.progress(S, ym, g) : 0;
+      let c = "<i></i>".repeat(L.dow(ym, 1));
+      for (let d = 1; d <= N; d++) {
+        let k = "";
+        if (who) k = L.get(S, ym, who.id, d).toLowerCase();
+        else if (used) { const v = L.cover(S, ym, g, d); k = v.m >= q.m && v.n >= q.n ? "full" : v.m + v.n ? "part" : ""; }
+        c += `<i class="${k}${L.dow(ym, d) === 5 ? " f" : ""}${ym === today() && d === now().getDate() ? " now" : ""}">${d}</i>`;
+      }
+      return `<button class="mini" data-act="openMonth" data-v="${ym}"><b>${name}<small>${used ? pr + "%" : "empty"}</small></b><span class="cal">${"SMTWTFS".split("").map((x, j) => `<u${j === 5 ? ' class="f"' : ""}>${x}</u>`).join("")}${c}</span></button>`;
+    }).join("");
+    const tot = people.map((p) => { const t = { M5: 0, K2: 0, M11: 0, total: 0, fri: 0 }; for (let i = 0; i < 12; i++) { const c = L.count(S, L.ymOf(y, i), p.id); for (const k in t) t[k] += c[k]; } return [p, t]; });
+    return `<div class="bar1"><div class="mnav">${icb("mon", "left", "Previous year", 'data-v="-12"')}<span class="mname">${y}</span>${icb("mon", "right", "Next year", 'data-v="12"')}</div>${groupSeg()}</div>
+      <label class="field row"><span>Show</span><select id="who" data-in="who"><option value="">Whole roster</option>${people.map((p) => `<option value="${p.id}" ${p === who ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
+      <div class="key">${who ? CODES.concat("X").map((k) => `<span><i class="${k.toLowerCase()}"></i>${k}</span>`).join("") : '<span><i class="full"></i>All shifts covered</span><span><i class="part"></i>Partly placed</span>'}</div>
+      <section class="minis">${minis}</section>
+      <section class="card"><h3>${y} totals <small>${esc(g.name)}</small></h3><div class="scroll plain"><table class="tbl"><thead><tr><th>Doctor</th><th>M5</th><th>K2</th><th>M11</th><th>Fridays</th><th>Total</th></tr></thead><tbody>${tot.map(([p, t]) => `<tr><th>${esc(p.name)}</th><td>${t.M5}</td><td>${t.K2}</td><td>${t.M11}</td><td>${t.fri}</td><td><b>${t.total}</b></td></tr>`).join("")}</tbody></table></div></section>`;
+  }
+
+  // ---------- requests ----------
+  const reqList = (a) => `<ul class="reqs">${a.map((r) => { const p = S.people.find((x) => x.id === r.pid); return `<li class="${r.done ? "done" : ""}"><div><b>${p ? esc(p.name) : "General note"}</b><small>${L.label(r.ym)}${r.days.length ? ": " + r.days.join(", ") : ""}</small>${r.note ? `<p>${esc(r.note)}</p>` : ""}</div><div class="ra">${r.done ? "<small>On the sheet</small>" : btn("reqOk", r.days.length ? "Put X on sheet" : "Done", { c: "gl m5", d: `data-v="${r.id}"` })}${icb("reqDel", "x", "Delete request", `data-v="${r.id}"`)}</div></li>`; }).join("")}</ul>`;
+  function reqView() {
+    const a = S.reqs.slice().sort((x, y) => x.done - y.done || y.ym.localeCompare(x.ym) || y.at - x.at);
+    return `<section class="hero gl c2"><div><h1>Requests</h1><p>Days doctors want off, and notes to remember while you make the roster.</p></div></section>
+      <div class="acts">${btn("newReq", "Write a request", { i: "plus", c: "gl m5" })}${btn("shareAsk", "Ask doctors by link", { i: "link", c: "gl m11" })}${btn("paste", "Paste a reply link", { i: "inbox" })}</div>
+      <section class="card">${a.length ? reqList(a) : '<p class="mute">No requests yet. Send the link to your group: each doctor picks the days and sends you a reply link.</p>'}</section>`;
+  }
+
+  // ---------- doctors ----------
+  function teamView() {
+    return `<section class="hero gl c1"><div><h1>Doctors</h1><p>Change names, IDs and serial any time. Past months keep the names they were made with.</p></div></section>
+      ${S.groups.map((g) => { const a = S.people.filter((p) => p.g === g.id); return `<section class="card"><div class="ch"><h3>${esc(g.name)} <small>${a.length}</small></h3>${btn("addPerson", "Add doctor", { i: "plus", c: "gl m5", d: `data-g="${g.id}"` })}</div>
+        <ol class="team">${a.map((p, i) => `<li><span class="no">${i + 1}</span><input data-in="name" data-p="${p.id}" id="n-${p.id}" value="${esc(p.name)}" aria-label="Name" maxlength="60"><input class="emp" data-in="emp" data-p="${p.id}" id="e-${p.id}" value="${esc(p.emp)}" placeholder="ID" aria-label="ID" maxlength="30"><span class="mv">${icb("move", "up", "Move up", `data-p="${p.id}" data-v="-1" ${i ? "" : "disabled"}`)}${icb("move", "down", "Move down", `data-p="${p.id}" data-v="1" ${i < a.length - 1 ? "" : "disabled"}`)}${icb("editPerson", "more", "More for " + esc(p.name), `data-v="${p.id}"`)}</span></li>${p.gap ? '<li class="gapline">blank line</li>' : ""}`).join("")}</ol>
+        <button class="need" data-act="editGroup" data-v="${g.id}">Each day: <b>${g.m}</b> morning, <b>${g.n}</b> night <u>Change</u></button></section>`; }).join("")}
+      ${btn("addGroup", "Add another roster", { i: "plus" })}`;
+  }
+  const editPeople = (fn, msg, upto) => change(() => { L.freeze(S, upto || today()); fn(); }, msg);
+
+  // ---------- windows ----------
+  const F = (id, lab, val, o = {}) => `<label class="field"><span>${lab}</span>${o.area ? `<textarea id="${id}" rows="4">${esc(val)}</textarea>` : `<input id="${id}" value="${esc(val)}" type="${o.type || "text"}" ${o.x || ""}>`}</label>`;
+  const val = (id) => $("#" + id).value.trim();
+  const dayGrid = (ym, on) => `<div class="cal pick">${"SMTWTFS".split("").map((x, j) => `<u${j === 5 ? ' class="f"' : ""}>${x}</u>`).join("")}${"<i></i>".repeat(L.dow(ym, 1))}${Array.from({ length: L.daysIn(ym) }, (_, i) => `<button data-act="pick" data-d="${i + 1}" aria-pressed="${on.has(i + 1)}">${i + 1}</button>`).join("")}</div>`;
+  const W = {
+    cell({ pid, d }) {
+      const v = L.get(S, ui.ym, pid, d), p = person(pid), is = L.cellIssue(S, ui.ym, pid, d), r = L.reqOn(S, ui.ym, pid, d), lk = L.flag(S, ui.ym, "lock", pid, d), mk = L.flag(S, ui.ym, "mark", pid, d), dis = lk && !guest ? "disabled" : "";
+      return [`${p.name}`, `<p class="sub">${DOW[L.dow(ui.ym, d)]}, ${d} ${L.label(ui.ym)}</p>${r ? `<p class="note">Asked to be off${r.note ? ": " + esc(r.note) : ""}</p>` : ""}${is ? `<p class="note bad">${esc(is.text)}</p>` : ""}
+        <div class="picks">${CODES.map((k) => `<button class="gl ${k.toLowerCase()}" ${dis} data-act="set" data-v="${k}" aria-pressed="${v === k}"><b>${k}</b><small>${DUTY[k].name}<br>${DUTY[k].time}</small></button>`).join("")}<button class="gl x" ${dis} data-act="set" data-v="X" aria-pressed="${v === "X"}"><b>X</b><small>Asked for a gap</small></button><button class="gl er" ${dis} data-act="set" data-v=""><b>Empty</b><small>No duty</small></button></div>
+        ${guest ? "" : `<div class="acts"><span class="sw" role="group" aria-label="Box colour">${["", "blue", "green", "pink", "yellow"].map((c) => `<button class="mk-${c || "none"}" data-act="mark" data-v="${c}" aria-label="${c || "No"} colour" aria-pressed="${mk === c}"></button>`).join("")}</span>${v ? btn("lock", lk ? "Unlock" : "Lock", { i: "lock" }) : ""}</div>`}`];
+    },
+    day({ d }) {
+      const g2 = S.groups.map((g) => { const c = L.cover(S, ui.ym, g, d), q = L.need(S, ui.ym, g), a = L.roll(S, ui.ym, g.id).map((p) => [p, L.get(S, ui.ym, p.id, d)]).filter((x) => x[1]); return `<h4>${esc(g.name)} <small>morning ${c.m} of ${q.m}, night ${c.n} of ${q.n}</small></h4><ul class="list">${a.map(([p, v]) => `<li>${v === "X" ? '<b class="chip x">X</b>' : chip(v)}<span>${esc(p.name)}</span></li>`).join("") || '<li class="mute">Nobody placed</li>'}</ul>`; }).join("");
+      return [`${d} ${L.label(ui.ym)}`, `<p class="sub">${DOW[L.dow(ui.ym, d)]}</p>${g2}`];
+    },
+    pickMonth: () => [String(L.parse(ui.ym).y), `<div class="mnav">${icb("mon", "left", "Previous year", 'data-v="-12"')}<span class="mname">${L.parse(ui.ym).y}</span>${icb("mon", "right", "Next year", 'data-v="12"')}</div><div class="months">${MON.map((m, i) => { const ym = L.ymOf(L.parse(ui.ym).y, i); return `<button class="btn ${ym === ui.ym ? "gl m5" : ""}" data-act="setMonth" data-v="${ym}">${m}</button>`; }).join("")}</div>`],
+    auto: () => ["Auto draft", `<p class="sub">Fills only the empty boxes of the ${esc(G().name)} roster for ${L.label(ui.ym)}. Placed duties and X stay as they are, duties are shared equally, and nobody works straight after a night or M11.</p><div class="stack">${[["12", "12 hour duties", "M5 and K2, M11 only if needed"], ["fri", "M11 on Fridays", "M5 and K2 on the other days"], ["mix", "Mixed", "Mostly 12 hour, some M11"], ["24", "Mostly M11", "Fewer duty days, longer gaps"]].map(([v, t, s]) => `<button class="opt" data-act="runAuto" data-v="${v}"><b>${t}</b><small>${s}</small></button>`).join("")}</div>`],
+    export: () => {
+      const one = ui.exp === "one", nid = S.people.filter((p) => !p.emp).length;
+      return ["Excel, PDF, picture", `<p class="sub">${L.label(ui.ym)}</p><div class="seg">${[["one", esc(G().name) + " only"], ["all", "All rosters"]].map(([v, t]) => `<button data-act="expScope" data-v="${v}" aria-selected="${(one ? "one" : "all") === v}">${t}</button>`).join("")}</div>
+        <div class="stack">${[["xlsx", "Excel", "Your usual sheet, with working totals"], ["pdf", "PDF", "A4, one page for each roster"], ["png", "Picture", "To drop straight into the group"]].map(([k, t, s]) => `<div class="opt two2"><span><b>${t}</b><small>${s}</small></span>${btn("save", "Save", { c: "gl m5", d: `data-v="${k}"` })}${navigator.canShare && navigator.share ? btn("send", "Share", { c: "gl m11", d: `data-v="${k}"` }) : ""}</div>`).join("")}
+        <div class="opt two2"><span><b>File for MICU Central Roster</b><small>${nid ? `${plural(nid, "doctor")} without an ID will be left out` : "Upload it there to give everybody the month"}</small></span>${btn("save", "Save", { d: 'data-v="micu"' })}</div></div>`];
+    },
+    link: ({ url, title, text }) => [title, `<p class="sub">${text}</p><textarea id="lnk" rows="4" readonly>${esc(url)}</textarea><div class="acts">${btn("copyLink", "Copy link", { i: "link", c: "gl m5" })}${navigator.share ? btn("shareLink", "Share", { i: "out", c: "gl m11" }) : ""}</div>`],
+    paste: () => ["Paste a reply link", `<p class="sub">Copy the link you were sent and paste it here.</p>${F("pst", "Link", "", { area: 1 })}${btn("readPaste", "Open it", { c: "gl m5" })}`],
+    take: ({ o, a, b }) => o.t === "req" ? ["New request", `<p><b>${esc(a)}</b> for ${L.label(o.ym)}</p><p>Days off: <b>${o.days.join(", ") || "none"}</b></p>${o.note ? `<p class="note">${esc(o.note)}</p>` : ""}<div class="acts">${btn("takeIt", "Add request", { c: "gl m5" })}${btn("close", "Not now")}</div>`]
+      : ["Duties received", `<p>${plural(a, "duty box").replace("boxs", "boxes")} for the ${esc((S.groups.find((g) => g.id === o.g) || {}).name)} roster, ${L.label(o.ym)}.</p>${b ? `<p class="note bad">${b} of them replace something you already placed.</p>` : ""}<p class="mute">They will be locked, so the auto draft keeps them.</p><div class="acts">${btn("takeIt", "Place them", { c: "gl m5" })}${btn("close", "Not now")}</div>`],
+    req: ({ pid, days, ym }) => ["Write a request", `<label class="field"><span>Doctor</span><select id="rp"><option value="">General note</option>${S.groups.map((g) => `<optgroup label="${esc(g.name)}">${S.people.filter((p) => p.g === g.id).map((p) => `<option value="${p.id}" ${p.id === pid ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</optgroup>`).join("")}</select></label><p class="sub">Days off in ${L.label(ym)}</p>${dayGrid(ym, days)}${F("rn", "Note", ui.draftNote || "", { area: 1 })}${btn("saveReq", "Save request", { c: "gl m5" })}`],
+    person: ({ p, isNew }) => [isNew ? "Add doctor" : "Edit doctor", `${F("pn", "Name", p.name, { x: 'maxlength="60"' })}${F("pe", "ID", p.emp, { x: 'maxlength="30"' })}<label class="field"><span>Roster</span><select id="pg">${S.groups.map((g) => `<option value="${g.id}" ${g.id === p.g ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select></label><label class="check"><input type="checkbox" id="pb" ${p.gap ? "checked" : ""}> Leave a blank line after this name</label><div class="acts">${btn("savePerson", "Save", { c: "gl m5" })}${isNew ? "" : btn("delPerson", "Delete doctor", { c: "danger" })}</div>`],
+    del: ({ p }) => { const a = Object.keys(S.months).filter((ym) => ym >= today() && S.months[ym].cells[p.id]).sort(); return [`Delete ${p.name}?`, `<p class="sub">Past months stay as they are.</p><div class="stack"><button class="opt" data-act="delNow" data-v="all"><b>Remove now</b><small>${a.length ? "Also clears duties in " + a.map(L.label).join(", ") : "Not on any present or coming roster"}</small></button>${a.length ? `<button class="opt" data-act="delNow" data-v="keep"><b>Keep in ${L.label(a[a.length - 1])} and before</b><small>Leaves from ${L.label(L.shift(a[a.length - 1], 1))}</small></button>` : ""}${btn("close", "Cancel")}</div>`]; },
+    group: ({ g, isNew }) => { const q = isNew ? g : L.need(S, ui.ym, g); return [isNew ? "Add roster" : `${g.name} roster`, `${F("gn", "Name", g.name)}${F("gt", "Sheet title", g.title)}<div class="pair">${F("gm", "Morning, each day", q.m, { type: "number", x: 'min="0" max="50" inputmode="numeric"' })}${F("gk", "Night, each day", q.n, { type: "number", x: 'min="0" max="50" inputmode="numeric"' })}</div>${isNew ? "" : `<label class="check"><input type="checkbox" id="go"> Use these numbers only for ${L.label(ui.ym)}</label>`}<p class="mute">M11 counts in both morning and night.</p><div class="acts">${btn("saveGroup", "Save", { c: "gl m5" })}${isNew || S.groups.length < 2 ? "" : btn("delGroup", "Delete roster", { c: "danger" })}</div>`]; },
+    title: () => ["Sheet title", `${F("st", "Title for " + L.label(ui.ym), L.title(S, ui.ym, G()))}<div class="acts">${btn("saveTitle", "Save", { c: "gl m5" })}${L.month(S, ui.ym).title[G().id] ? btn("resetTitle", "Use the usual title") : ""}</div>`],
+    more: () => [`${G().name}, ${L.label(ui.ym)}`, `<div class="stack">${[["lockAll", "Lock everything placed", "Auto draft and clearing will not touch it"], ["unlockAll", "Unlock everything", ""], ["clearOpen", "Clear duties that are not locked", "X stays"], ["clearAll", "Clear the whole sheet", "Locked duties and X too"], ["needMonth", "People needed each day", "For this month or every month"], ["paste", "Paste a reply link", "Duties or a request sent to you"]].map(([a, t, s]) => `<button class="opt" data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join("")}</div>`],
+    settings: () => ["Settings", `<h4>Theme</h4><div class="themes">${THEMES.map(([k, t, c]) => `<button data-act="theme" data-v="${k}" aria-pressed="${S.set.theme === k}"><span>${c.split(",").map((x) => `<i style="background:${x}"></i>`).join("")}</span>${t}</button>`).join("")}</div>
+      <h4>Font</h4><div class="seg">${FONTS.map(([k, t]) => `<button data-act="font" data-v="${k}" style="font-family:${t}" aria-selected="${S.set.font === k}">${t}</button>`).join("")}</div><div class="seg">${[["", "Normal"], ["1", "Bold"]].map(([k, t]) => `<button data-act="weight" data-v="${k}" aria-selected="${S.set.bold === !!k}">${t}</button>`).join("")}</div>
+      <label class="check"><input type="checkbox" data-in="showId" id="sid" ${S.set.showId ? "checked" : ""}> Show IDs on the sheet and in files</label>
+      <h4>Backup</h4><p class="mute">The rosters are kept in this browser only. Use a backup file to move them to your other device.</p><div class="acts">${btn("backup", "Download backup", { c: "gl m5" })}<label class="btn"><span>Open backup</span><input type="file" id="file" data-in="restore" accept=".json,application/json" hidden></label></div>`],
+    guestHelp: () => ["Place your duties", `<p>This is a blank ${esc(G().name)} roster for ${L.label(ui.ym)}. Choose a duty at the bottom, tap the boxes, then press <b>Send back</b>.</p>${btn("close", "Start", { c: "gl m5" })}`],
+  };
+  function openModal(k, a) { ui.modal = [k, a || {}]; drawModal(true); }
+  function drawModal(first) {
+    const [k, a] = ui.modal, [t, h] = W[k](a), m = $("#modal"), y = m.scrollTop;
+    m.innerHTML = `<div class="mh"><h2>${esc(t)}</h2>${icb("close", "x", "Close")}</div>${h}`; m.setAttribute("aria-label", t);
+    m.classList.add("on"); $("#overlay").classList.add("on"); if (first) { m.scrollTop = 0; m.focus({ preventScroll: true }); } else m.scrollTop = y;
+  }
+  function close() { ui.modal = null; ui.draftNote = ""; $("#modal").classList.remove("on"); $("#overlay").classList.remove("on"); }
+
+  // ---------- links ----------
+  const linkTo = (o) => location.href.split("#")[0] + "#d=" + L.enc(o);
+  function shareFill() {
+    const g = G(), N = L.daysIn(ui.ym), cells = {}, people = L.roll(S, ui.ym, g.id);
+    for (const p of people) { const r = { ...(L.month(S, ui.ym).cells[p.id] || {}) }; S.reqs.filter((q) => q.ym === ui.ym && q.pid === p.id).forEach((q) => q.days.forEach((d) => (r[d] = r[d] || "X"))); const t = L.rowOut(r, N); if (t) cells[p.id] = t; }
+    const url = linkTo({ t: "fill", ym: ui.ym, g: g.id, n: g.name, title: L.title(S, ui.ym, g), q: L.need(S, ui.ym, g), p: people.map((p) => [p.id, p.name, p.gap ? 1 : 0]), c: cells, set: S.set.theme });
+    openModal("link", { url, title: "Send blank roster", text: `${esc(g.name)}, ${L.label(ui.ym)}. The person who opens it places duties and sends you a reply link. What you have already placed is shown and cannot be changed.` });
+  }
+  function shareAsk() {
+    const url = linkTo({ t: "ask", ym: ui.ym, p: S.groups.map((g) => [g.name, L.roll(S, ui.ym, g.id).map((p) => [p.id, p.name])]), set: S.set.theme });
+    openModal("link", { url, title: "Ask doctors for requests", text: `For ${L.label(ui.ym)}. Send it to the group: each doctor picks a name and days off, then sends you a reply link.` });
+  }
+  function receive(o) {
+    if (o.t === "fill" || o.t === "ask") return startGuest(o);
+    if (guest) return;
+    if (o.t === "req") {
+      const p = S.people.find((x) => x.id === o.pid) || S.people.find((x) => x.name === o.name);
+      if (!p) return toast(`${String(o.name || "This doctor").slice(0, 60)} is not in your doctors list`);
+      o.pid = p.id; o.days = L.days(o.days, o.ym); o.note = String(o.note || "").slice(0, 500); ui.ym = o.ym; render(); return openModal("take", { o, a: p.name });
+    }
+    const g = S.groups.find((x) => x.id === o.g), N = L.daysIn(o.ym); if (!g) return toast("That roster is not in this app");
+    const put = []; for (const p of L.roll(S, o.ym, g.id)) { const r = L.rowIn((o.c || {})[p.id], N); for (const d in r) put.push([p.id, +d, r[d]]); }
+    if (!put.length) return toast("No duties in this link");
+    ui.ym = o.ym; ui.g = g.id; ui.tab = "sheet"; render();
+    openModal("take", { o, put, a: put.length, b: put.filter(([p, d, v]) => { const w = L.get(S, o.ym, p, d); return w && w !== v; }).length });
+  }
+  function startGuest(o) {
+    const N = L.daysIn(o.ym), theme = THEMES.some((t) => t[0] === o.set) ? o.set : "blaze", list = (a) => (Array.isArray(a) ? a : []);
+    const s = { groups: [], people: [], set: { theme, font: "poppins", bold: true } };
+    if (o.t === "fill") {
+      s.groups = [{ id: o.g, name: o.n, title: "", m: (o.q || {}).m, n: (o.q || {}).n }]; s.people = list(o.p).map((p) => ({ id: p[0], g: o.g, name: p[1], gap: p[2] }));
+      s.months = { [o.ym]: { title: { [o.g]: o.title }, cells: Object.fromEntries(Object.keys(o.c || {}).map((k) => [k, L.rowIn(o.c[k], N)])) } };
+    } else list(o.p).forEach((g, i) => { s.groups.push({ id: "g" + i, name: g[0] }); list(g[1]).forEach((p) => s.people.push({ id: p[0], g: "g" + i, name: p[1] })); });
+    const c = L.clean(s); if (!c) return toast("This link is damaged. Ask for it again.");
+    let h = 0; for (const x of JSON.stringify(o)) h = (h * 31 + x.charCodeAt(0)) | 0;
+    guest = { t: o.t, key: "roster-maker-guest-" + (h >>> 0).toString(36), base: JSON.parse(JSON.stringify(L.month(c, o.ym).cells)), pid: "", days: new Set(), note: "" };
+    S = (o.t === "fill" && L.clean(Store.load(guest.key))) || c; past = []; future = []; ui.ym = o.ym; ui.g = S.groups[0].id; ui.tab = "sheet"; render();
+    if (o.t === "fill" && S === c) openModal("guestHelp");
+  }
+  const guestTop = () => `<header class="top"><div class="brand"><i class="logo gl m5"></i><b>Roster Maker</b></div><div class="tools">${icb("undo", "undo", "Undo", past.length ? "" : "disabled")}${btn("sendBack", "Send back", { i: "out", c: "gl m11" })}</div></header>`;
+  const askView = () => guest.pid ? `<header class="top"><div class="brand"><i class="logo gl m5"></i><b>${esc(person(guest.pid).name)}</b></div>${btn("askBack", "Change name")}</header><main><section class="hero gl c1"><div><h1>${L.label(ui.ym)}</h1><p>Tap the days you want off.</p></div></section><section class="card">${dayGrid(ui.ym, guest.days)}${F("gnote", "Note, if any", guest.note, { area: 1 })}${btn("askSend", "Send request", { i: "out", c: "gl m11 full" })}</section></main>`
+    : `<header class="top"><div class="brand"><i class="logo gl m5"></i><b>Roster Maker</b></div></header><main><section class="hero gl c1"><div><h1>Your request for ${L.label(ui.ym)}</h1><p>Choose your name.</p></div></section>${S.groups.map((g) => `<section class="card"><h3>${esc(g.name)}</h3><div class="months">${S.people.filter((p) => p.g === g.id).map((p) => `<button class="btn" data-act="askWho" data-v="${p.id}">${esc(p.name)}</button>`).join("")}</div></section>`).join("")}</main>`;
+
+  // ---------- files ----------
+  async function makeFiles(k) {
+    const gs = ui.exp === "one" ? [G()] : S.groups, ms = gs.map((g) => X.model(S, ui.ym, g)), tag = `${L.MON[L.parse(ui.ym).m]}-${L.parse(ui.ym).y}`, nm = gs.length === 1 ? gs[0].name.replace(/[^\w-]+/g, "-") + "-" : "";
+    const XL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    if (k === "xlsx") return [new File([X.xlsx(ms)], `${nm}Roster-${tag}.xlsx`, { type: XL })];
+    if (k === "micu") return [new File([X.microFile(S, ui.ym)], `MICU-Central-${tag}.xlsx`, { type: XL })];
+    if (k === "pdf") return [new File([await X.pdf(ms)], `${nm}Roster-${tag}.pdf`, { type: "application/pdf" })];
+    const out = []; for (let i = 0; i < ms.length; i++) out.push(new File([await X.png(ms[i])], `${gs[i].name.replace(/[^\w-]+/g, "-")}-Roster-${tag}.png`, { type: "image/png" })); return out;
+  }
+  async function download(files) {
+    const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
+    for (const f of files) {
+      if (dl) { await dl.save({ filename: f.name, data: f }); continue; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      if (files.length > 1) await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+  async function output(k, share) {
+    toast("Making the file…"); await new Promise((r) => setTimeout(r, 30));
+    try {
+      const f = await makeFiles(k);
+      if (share && navigator.canShare({ files: f })) { try { await navigator.share({ files: f }); } catch (e) { if (e.name !== "AbortError") { await download(f); return toast("Sharing did not open, so the file was saved instead"); } } $("#toast").classList.remove("on"); }
+      else { await download(f); toast(f.length > 1 ? "Files saved" : `Saved ${f[0].name}`); }
+    } catch (e) { console.error(e); toast("The file could not be made: " + e.message); }
+  }
+
+  // ---------- actions ----------
+  const A = {
+    none() {}, close, undo() { travel(past, future); $("#toast").classList.remove("on"); }, redo() { travel(future, past); },
+    tab(b) { ui.tab = b.dataset.v; ui.sel = null; render(); }, group(b) { ui.g = b.dataset.v; ui.who = ""; ui.sel = null; render(); },
+    mon(b) { ui.ym = L.shift(ui.ym, +b.dataset.v); ui.sel = null; render(); }, pickMonth() { openModal("pickMonth"); }, setMonth(b) { ui.ym = b.dataset.v; close(); render(); },
+    openGroup(b) { ui.g = b.dataset.v; ui.tab = "sheet"; render(); }, openMonth(b) { ui.ym = b.dataset.v; ui.tab = "sheet"; render(); },
+    settings() { openModal("settings"); }, export() { ui.exp = ui.tab === "sheet" ? "one" : "all"; openModal("export"); }, expScope(b) { ui.exp = b.dataset.v; drawModal(); },
+    save(b) { output(b.dataset.v); }, send(b) { output(b.dataset.v, true); },
+    cell(b) { tapCell(b.dataset.p, +b.dataset.d); }, brush(b) { ui.brush = ui.brush === b.dataset.v ? "" : b.dataset.v; render(); }, day(b) { openModal("day", { d: +b.dataset.d }); },
+    set(b) { const { pid, d } = ui.modal[1]; close(); place(pid, d, b.dataset.v); },
+    mark(b) { const { pid, d } = ui.modal[1]; change(() => L.put(S, ui.ym, "mark", pid, d, b.dataset.v)); },
+    lock() { const { pid, d } = ui.modal[1]; change(() => L.put(S, ui.ym, "lock", pid, d, L.flag(S, ui.ym, "lock", pid, d) ? 0 : 1)); },
+    goto(b) { const p = b.dataset.p, d = b.dataset.d; if (p) ui.sel = { pid: p, d: +d }; render(); const c = $(p ? `td[data-p="${p}"][data-d="${d}"]` : `.dh button[data-d="${d}"]`); if (c) c.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); },
+    auto() { openModal("auto"); },
+    runAuto(b) {
+      const style = b.dataset.v; close(); toast("Making the draft…");
+      setTimeout(() => {
+        const g = G(), o = L.draft(S, ui.ym, g, style); let n = 0; for (const p in o) n += Object.keys(o[p]).length;
+        if (!n) return toast("No empty box needed a duty");
+        change(() => { for (const p in o) for (const d in o[p]) L.put(S, ui.ym, "cells", p, +d, o[p][d]); });
+        const bad = L.issues(S, ui.ym, g).filter((x) => x.sev === "bad").length; toast(bad ? `${n} duties placed. ${plural(bad, "thing")} left to check below.` : `${n} duties placed, every shift covered`, true);
+      }, 40);
+    },
+    sheetMore() { openModal("more"); }, needMonth() { openModal("group", { g: G() }); },
+    lockAll() { close(); change(() => eachCell((p, d, v) => DUTY[v] && L.put(S, ui.ym, "lock", p, d, 1)), "Placed duties are locked"); },
+    unlockAll() { close(); change(() => eachCell((p, d) => L.put(S, ui.ym, "lock", p, d, 0)), "Everything is unlocked"); },
+    clearOpen() { close(); change(() => eachCell((p, d, v) => DUTY[v] && !L.flag(S, ui.ym, "lock", p, d) && L.put(S, ui.ym, "cells", p, d, "")), "Unlocked duties cleared"); },
+    clearAll() { close(); change(() => { const m = L.monthRW(S, ui.ym); for (const p of L.roll(S, ui.ym, G().id)) for (const k of ["cells", "lock", "mark"]) delete m[k][p.id]; }, "Sheet cleared"); },
+    editTitle() { openModal("title"); }, saveTitle() { const t = val("st"); close(); change(() => { L.monthRW(S, ui.ym).title[G().id] = t; }); }, resetTitle() { close(); change(() => { delete L.monthRW(S, ui.ym).title[G().id]; }); },
+    unfreeze() { change(() => { delete S.months[ui.ym].roll; }, "This month now follows the doctors list"); },
+    copyDir() { const d = prevDir(G()); change(() => { L.monthRW(S, ui.ym).dir[G().id] = d; }); },
+    shareFill, shareAsk, paste() { openModal("paste"); }, readPaste() { const o = L.dec(val("pst")); if (!o) return toast("That is not a Roster Maker link"); close(); receive(o); },
+    copyLink() { const t = $("#lnk"); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).catch(() => { t.select(); if (!document.execCommand("copy")) throw 0; }).then(() => toast("Link copied"), () => toast("Press and hold the link to copy it")); },
+    shareLink() { navigator.share({ url: $("#lnk").value }).catch(() => {}); },
+    takeIt() {
+      const { o, put } = ui.modal[1]; close();
+      if (o.t === "req") { ui.tab = "reqs"; return change(() => { S.reqs = S.reqs.filter((r) => r.done || r.pid !== o.pid || r.ym !== o.ym || String(r.days) !== String(o.days)); S.reqs.push({ id: L.uid(), pid: o.pid, ym: o.ym, days: o.days, note: o.note, done: false, at: Date.now() }); }, "Request added"); }
+      change(() => { for (const [p, d, v] of put) { L.put(S, o.ym, "cells", p, d, v); if (DUTY[v]) L.put(S, o.ym, "lock", p, d, 1); } }, `${put.length} placed`);
+    },
+    newReq() { ui.draftNote = ""; openModal("req", { pid: "", days: new Set(), ym: ui.ym }); },
+    pick(b) { const set = guest ? guest.days : ui.modal[1].days, d = +b.dataset.d; set.has(d) ? set.delete(d) : set.add(d); b.setAttribute("aria-pressed", set.has(d)); },
+    saveReq() { const a = ui.modal[1], pid = val("rp"), note = val("rn"), days = pid ? L.days([...a.days], a.ym) : []; if (!days.length && !note) return toast(pid ? "Pick at least one day or write a note" : "Write the note first"); close(); change(() => S.reqs.push({ id: L.uid(), pid, ym: a.ym, days, note, done: false, at: Date.now() }), "Request saved"); },
+    reqOk(b) { const r = S.reqs.find((x) => x.id === b.dataset.v), busy = r.days.filter((d) => DUTY[L.get(S, r.ym, r.pid, d)]); change(() => { r.done = true; for (const d of r.days) if (!L.get(S, r.ym, r.pid, d)) L.put(S, r.ym, "cells", r.pid, d, "X"); }, busy.length ? `Already on duty on ${busy.join(", ")}. The other days have X.` : r.days.length ? "X placed on the sheet" : "Marked done"); },
+    reqDel(b) { const r = S.reqs.find((x) => x.id === b.dataset.v); change(() => { S.reqs = S.reqs.filter((x) => x !== r); if (r.done) for (const d of r.days) if (L.get(S, r.ym, r.pid, d) === "X") L.put(S, r.ym, "cells", r.pid, d, ""); }, "Request deleted"); },
+    addPerson(b) { openModal("person", { isNew: true, p: { id: "p" + L.uid(), g: b.dataset.g || G().id, name: "", emp: "", gap: false } }); },
+    editPerson(b) { const p = S.people.find((x) => x.id === b.dataset.v); if (p) openModal("person", { p }); else toast("This doctor is no longer in the list"); },
+    savePerson() { const { p, isNew } = ui.modal[1], n = val("pn"); if (!n) return toast("Write the name first"); const v = { name: n, emp: val("pe"), g: $("#pg").value, gap: $("#pb").checked }; close(); editPeople(() => { if (isNew) S.people.push({ ...p, ...v }); else Object.assign(S.people.find((x) => x.id === p.id), v); }, isNew ? `${n} added` : "Saved"); },
+    delPerson() { openModal("del", { p: ui.modal[1].p }); },
+    delNow(b) {
+      const p = ui.modal[1].p, keep = b.dataset.v === "keep", last = Object.keys(S.months).filter((ym) => S.months[ym].cells[p.id]).sort().pop(); close();
+      editPeople(() => { S.people = S.people.filter((x) => x.id !== p.id); for (const ym in S.months) if (!S.months[ym].roll) for (const k of ["cells", "lock", "mark"]) delete S.months[ym][k][p.id]; S.reqs = S.reqs.filter((r) => r.pid !== p.id || r.done); }, `${p.name} deleted`, keep ? L.shift(last, 1) : today());
+    },
+    move(b) { const v = +b.dataset.v; editPeople(() => { const p = S.people.find((x) => x.id === b.dataset.p), a = S.people.filter((x) => x.g === p.g), o = a[a.indexOf(p) + v]; if (!o) return; const i = S.people.indexOf(p), j = S.people.indexOf(o); [S.people[i], S.people[j]] = [o, p]; [o.gap, p.gap] = [p.gap, o.gap]; }); },
+    editGroup(b) { openModal("group", { g: S.groups.find((g) => g.id === b.dataset.v) }); }, addGroup() { openModal("group", { isNew: true, g: { id: "g" + L.uid(), name: "", title: "", m: 1, n: 1 } }); },
+    saveGroup() {
+      const { g, isNew } = ui.modal[1], n = val("gn"), num = (id) => Math.max(0, Math.min(50, Math.round(+val(id)) || 0)), q = { m: num("gm"), n: num("gk") }, t = val("gt"), only = !isNew && $("#go").checked;
+      if (!n) return toast("Write the name first"); close();
+      change(() => {
+        if (isNew) return S.groups.push({ ...g, name: n, title: t || n.toUpperCase() + " ROSTER", ...q });
+        const x = S.groups.find((y) => y.id === g.id); x.name = n; x.title = t || x.title;
+        if (only) { L.monthRW(S, ui.ym).need[x.id] = q; return; }
+        // Past months keep the numbers they were made with.
+        for (const ym in S.months) if (ym < today()) { if (!S.months[ym].need[x.id]) S.months[ym].need[x.id] = { m: x.m, n: x.n }; }
+        delete L.monthRW(S, ui.ym).need[x.id]; Object.assign(x, q);
+      }, "Saved");
+    },
+    delGroup() { const g = ui.modal[1].g; close(); change(() => { const ids = new Set(S.people.filter((p) => p.g === g.id).map((p) => p.id)); S.groups = S.groups.filter((x) => x.id !== g.id); S.people = S.people.filter((p) => p.g !== g.id); S.reqs = S.reqs.filter((r) => !ids.has(r.pid)); ui.g = ""; }, `${g.name} roster deleted`); },
+    theme(b) { S.set.theme = b.dataset.v; persist(); render(); }, font(b) { S.set.font = b.dataset.v; persist(); render(); }, weight(b) { S.set.bold = !!b.dataset.v; persist(); render(); },
+    backup() { download([new File([JSON.stringify(S)], `Roster-Backup-${now().getFullYear()}-${L.pad(now().getMonth() + 1)}-${L.pad(now().getDate())}.json`, { type: "application/json" })]).then(() => toast("Backup saved"), (e) => toast("Backup was not saved: " + e.message)); },
+    sendBack() {
+      const N = L.daysIn(ui.ym), c = {}; let n = 0;
+      for (const p of S.people) { const r = {}, a = L.month(S, ui.ym).cells[p.id] || {}; for (const d in a) if ((guest.base[p.id] || {})[d] !== a[d]) { r[d] = a[d]; n++; } if (Object.keys(r).length) c[p.id] = L.rowOut(r, N); }
+      if (!n) return toast("Place at least one duty first");
+      openModal("link", { url: linkTo({ t: "duty", ym: ui.ym, g: G().id, c }), title: "Send back", text: `${n} placed. Send this link to the person who asked you.` });
+    },
+    askWho(b) { guest.pid = b.dataset.v; render(); }, askBack() { guest.note = val("gnote"); guest.pid = ""; render(); },
+    askSend() { const days = L.days([...guest.days], ui.ym), note = val("gnote"); guest.note = note; if (!days.length && !note) return toast("Tap at least one day or write a note"); openModal("link", { url: linkTo({ t: "req", ym: ui.ym, pid: guest.pid, name: person(guest.pid).name, days, note }), title: "Send request", text: `${days.length ? "Days off: " + days.join(", ") + ". " : ""}Send this link to the person who makes the roster.` }); },
+  };
+  function eachCell(fn) { for (const p of L.roll(S, ui.ym, G().id)) { const r = L.month(S, ui.ym).cells[p.id] || {}; for (const d of Object.keys(r)) fn(p.id, +d, r[d]); } }
+
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-act]"); if (b && !b.disabled && A[b.dataset.act]) A[b.dataset.act](b); });
+  document.addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.dataset.in === "dir") { L.monthRW(S, ui.ym).dir[G().id] = t.value; persist(); }
+    if (t.id === "rn") ui.draftNote = t.value; if (t.id === "gnote") guest.note = t.value;
+  });
+  document.addEventListener("change", (e) => {
+    const t = e.target, k = t.dataset.in;
+    if (k === "who") { ui.who = t.value; render(); }
+    if (k === "showId") { S.set.showId = t.checked; persist(); render(); }
+    if (k === "name" || k === "emp") { const v = t.value.trim(), p = S.people.find((x) => x.id === t.dataset.p); if (k === "name" && !v) { t.value = p.name; return toast("The name cannot be empty"); } past.push(JSON.stringify(S)); future = []; L.freeze(S, today()); p[k] = v; persist(); $('[data-act="undo"]').disabled = false; }
+    if (k === "restore" && t.files[0]) t.files[0].text().then((x) => { const s = L.clean(JSON.parse(x)); if (!s) throw 0; close(); change(() => { S = s; ui.g = ""; }, "Backup opened"); }).catch(() => toast("That file is not a Roster Maker backup"));
+  });
+  // Laptop: arrows move, 5 = M5, 2 or K = K2, 1 = M11, X = X, Delete empties.
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { if (ui.modal) close(); else if (ui.brush) { ui.brush = ""; render(); } return; }
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); return e.shiftKey ? A.redo() : A.undo(); }
+    if (ui.tab !== "sheet" || !ui.sel || e.ctrlKey || e.metaKey || e.altKey || (ui.modal && ui.modal[0] !== "cell")) return;
+    const a = L.roll(S, ui.ym, G().id), i = a.findIndex((p) => p.id === ui.sel.pid), mv = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key];
+    if (i < 0) return;
+    const v = { 5: "M5", m: "M5", 2: "K2", k: "K2", 1: "M11", x: "X", Delete: "", Backspace: "", 0: "" }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+    if (mv) { e.preventDefault(); close(); const d = Math.max(1, Math.min(L.daysIn(ui.ym), ui.sel.d + mv[1])); ui.sel = { pid: a[Math.max(0, Math.min(a.length - 1, i + mv[0]))].id, d }; render(); $("td.sel").scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    else if (v !== undefined) {
+      e.preventDefault(); const { pid, d } = ui.sel; if (guest && (guest.base[pid] || {})[d]) return toast("This one was already placed. Leave it as it is.");
+      if (!guest && L.flag(S, ui.ym, "lock", pid, d)) return toast("This duty is locked"); close(); place(pid, d, v);
+    }
+  });
+  const readHash = () => { const o = /#d=/.test(location.hash) && L.dec(location.hash); if (o) { if (o.t === "duty" || o.t === "req") history.replaceState(null, "", location.href.split("#")[0]); receive(o); } else if (/#d=/.test(location.hash)) toast("This link is damaged. Ask for it again."); };
+  addEventListener("hashchange", () => { if (/#d=/.test(location.hash)) location.reload(); });
+  Store.watch(() => { if (!guest) { const s = L.clean(Store.load()); if (s) { S = s; past = []; future = []; render(); } } });
+  render(); readHash();
+  if ("serviceWorker" in navigator && location.protocol === "https:" && !(window.claude && window.claude.use)) navigator.serviceWorker.register("service-worker.js").catch(() => {});
+})();
