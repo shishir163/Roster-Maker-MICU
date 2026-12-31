@@ -4,7 +4,7 @@ Makes monthly 12 and 24 hour duty rosters (M5 morning, K2 night, M11 24 hours, X
 
 - **Roster**: month sheet with dates, weekdays and totals (M11 counts as 2), checks for rest and cover, undo. A duty done in another pool goes on an added line there. Any duty can carry your own text in brackets, such as M11 (S).
 - **Copy**: choose boxes, rows or columns to copy, cut and paste, also to and from Excel (Ctrl+C, Ctrl+V on a laptop).
-- **Senior link**: a special link for one fixed person, who can place M5, K2, M11 and X for everybody in all rosters and sends a reply link.
+- **Senior link**: a special link for one fixed person, who gets a blank sheet, can place M5, K2, M11 and X for everybody in all rosters and sends a reply link.
 - **Ask doctors**: a link for the group, or one for each doctor, where a doctor can only mark X on own days and write a note.
 - **WhatsApp**: links open WhatsApp with the text ready; Excel, PDF and picture go through the share menu of the device. Numbers are kept only in the browser and the backup file.
 - **Files**: Excel, PDF, picture, and the upload layout of MICU Central Roster.
@@ -20,4 +20,4 @@ In the browser of each device (`localStorage`). No doctor's name is in this repo
 
 ## Online saving
 
-`js/cloud.js` keeps one account's roster the same on all its devices, live, with Firebase (email sign-in and Firestore). It is off while `js/firebase-config.js` holds `null`. `firestore.rules` lets each account open only its own roster; paste it in the Firebase console and publish. `js/firebase.js` is the Firebase web SDK 13.5.1 bundled with esbuild (Apache 2.0). Changes are sent box by box, so work done offline on one device does not wipe out the other.
+`js/cloud.js` keeps one account's roster the same on all its devices, live, with Firebase (email sign-in and Firestore). It uses the Firebase project of the MICU Roster app (`js/firebase-config.js`) and the admin account of that app. The Firestore rules, kept in the Firebase console, let only the admin open the rosters. Requests that doctors write in the MICU Roster app (`requests` collection) arrive under Requests. `js/firebase.js` is the Firebase web SDK 13.5.1 bundled with esbuild (Apache 2.0). Changes are sent box by box, so work done offline on one device does not wipe out the other.

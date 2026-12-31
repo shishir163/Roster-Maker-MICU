@@ -33,7 +33,7 @@
 
   const KEY = "roster-maker-online"; // { uid, docs }: the last online copy seen here
   function start(cfg, h) {
-    let F, auth, db, user = null, stop = null, base = Store.load(KEY), timer = 0, wait = null, asked = false;
+    let F, auth, db, user = null, stop = null, stopQ = () => {}, base = Store.load(KEY), timer = 0, wait = null, asked = false;
     const st = { mode: "loading", email: "", text: "" };
     const set = (mode, text) => { if (st.mode === mode && st.text === (text || "")) return; st.mode = mode; st.text = text || ""; h.status(st); };
     const keep = (docs) => { base = { uid: user.uid, docs }; Store.save(base, KEY); };
@@ -74,7 +74,9 @@
       set(cached ? "offline" : snap.metadata.hasPendingWrites || m.ch.length ? "saving" : "ok");
     }
     function listen() {
-      if (stop) stop(); asked = false;
+      if (stop) stop(); asked = false; stopQ();
+      // Requests that doctors write in the MICU Roster app. Only the admin account may read them all.
+      stopQ = F.onSnapshot(F.collection(db, "requests"), { includeMetadataChanges: true }, (q) => { if (!q.metadata.fromCache) h.requests(q.docs.map((d) => d.data())); }, (e) => console.warn("requests", e.code));
       stop = F.onSnapshot(F.collection(db, "rosters", user.uid, "parts"), { includeMetadataChanges: true }, arrived, (e) => { console.error(e); stop = null; set("error", e.code === "permission-denied" ? "Firebase refused. Check that the rules are published." : "Online saving stopped: " + (e.code || e.message)); });
     }
     const words = (e) => ({ "auth/invalid-credential": "The email or password is not right", "auth/wrong-password": "The email or password is not right", "auth/user-not-found": "No account with this email", "auth/email-already-in-use": "This email already has an account. Press Sign in.", "auth/weak-password": "Use a longer password", "auth/invalid-email": "Check the email", "auth/network-request-failed": "No internet", "auth/too-many-requests": "Too many tries. Wait a little.", "auth/operation-not-allowed": "Email sign-in is not switched on in Firebase", "auth/admin-restricted-operation": "New accounts are switched off" }[e.code] || e.code || e.message);
@@ -85,7 +87,7 @@
       auth = F.initializeAuth(app, { persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence] });
       db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
       if (cfg.emulator) { F.connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true }); F.connectFirestoreEmulator(db, "127.0.0.1", 8080); }
-      F.onAuthStateChanged(auth, (u) => { user = u; st.email = u ? u.email : ""; if (u) { set("waiting", "Connecting"); listen(); } else { if (stop) stop(); stop = null; set("out", base ? "Signed out" : ""); } });
+      F.onAuthStateChanged(auth, (u) => { user = u; st.email = u ? u.email : ""; if (u) { set("waiting", "Connecting"); listen(); } else { stopQ(); if (stop) stop(); stop = null; set("out", base ? "Signed out" : ""); } });
     })();
     ready.catch((e) => { console.error(e); set("error", "Online saving could not start. The roster is still kept here."); });
     addEventListener("pagehide", flush); document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
@@ -102,7 +104,7 @@
         if (!wait) return; const o = wait; wait = null; asked = false;
         keep(o); if (online) { h.replace(join(o)); set("ok"); } else { set("saving"); flush(); }
       },
-      async signOut(clear) { flush(); if (stop) stop(); stop = null; await F.signOut(auth); if (clear) { await F.terminate(db); await F.clearIndexedDbPersistence(db).catch(() => {}); Store.clear(); location.reload(); } },
+      async signOut(clear) { flush(); stopQ(); if (stop) stop(); stop = null; await F.signOut(auth); if (clear) { await F.terminate(db); await F.clearIndexedDbPersistence(db).catch(() => {}); Store.clear(); location.reload(); } },
     };
   }
   root.Cloud = { start, split, join, diff, apply, merge, same };

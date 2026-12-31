@@ -99,7 +99,7 @@
     }
     for (const r of Array.isArray(o.reqs) ? o.reqs : []) {
       if (!r || !/^\d{4}-\d\d$/.test(r.ym)) continue;
-      s.reqs.push({ id: key(r.id) || uid(), pid: key(r.pid), ym: r.ym, days: days(r.days, r.ym), note: str(r.note, 500), done: !!r.done, at: +r.at || 0 });
+      s.reqs.push({ id: key(r.id) || uid(), pid: key(r.pid), ym: r.ym, days: days(r.days, r.ym), note: str(r.note, 500), done: !!r.done, at: +r.at || 0, ...(r.sig != null ? { sig: str(r.sig, 700) } : {}), ...(days(r.was, r.ym).length ? { was: days(r.was, r.ym) } : {}), ...(r.hid ? { hid: true } : {}) });
     }
     return s;
   }
@@ -264,6 +264,29 @@
     return { cells: rows.map((x) => x.map((c) => code(c) || "")) };
   }
 
+  // ---------- requests from the MICU Roster app ----------
+  // list = [{ ym, emp, name, days, note }], every request that is online now. Doctors are known by their ID.
+  // Returns the new requests list, or null when nothing changed. was = X days accepted before the doctor changed the request.
+  function takeReqs(s, list, thisYm, at) {
+    const out = s.reqs.map((r) => ({ ...r })), here = new Set(); let n = 0;
+    for (const q of list) {
+      const id = `h${q.ym}_${q.emp}`.replace(/[^\w-]/g, ""), d = days(q.days, q.ym), note = String(q.note || "").slice(0, 500), p = s.people.find((x) => x.emp && x.emp === q.emp), sig = d.join() + "|" + note;
+      here.add(id); if (!p) continue; const e = out.find((r) => r.id === id);
+      if (!e) { if (q.ym >= thisYm && sig !== "|") { out.push({ id, pid: p.id, ym: q.ym, days: d, note, done: false, at, sig }); n++; } }
+      else if (e.sig !== sig || e.pid !== p.id) { if (e.done && !e.hid) e.was = e.days; Object.assign(e, { pid: p.id, days: d, note, done: false, at, sig }); delete e.hid; n++; }
+    }
+    for (const e of out.slice()) if (e.sig && !here.has(e.id)) {
+      n++; if (e.done && e.days.length) Object.assign(e, { was: e.days, days: [], note: "Taken back", done: false, sig: "", at }); else out.splice(out.indexOf(e), 1);
+    }
+    return n ? out : null;
+  }
+  // The doctor a name most likely means, or null when it is not clear.
+  function guess(s, name) {
+    const w = (t) => String(t).toLowerCase().replace(/\b(dr|md|prof)\b\.?/g, " ").split(/[^\p{L}\p{N}]+/u).filter((x) => x.length > 2), a = w(name);
+    const sc = s.people.filter((p) => !p.emp).map((p) => [w(p.name).filter((x) => a.includes(x)).length, p]).sort((x, y) => y[0] - x[0]);
+    return sc.length && sc[0][0] > 0 && (sc.length < 2 || sc[0][0] > sc[1][0]) ? sc[0][1] : null;
+  }
+
   // ---------- links ----------
   const CH = { M5: "5", K2: "2", M11: "1", X: "X" }, HC = { 5: "M5", 2: "K2", 1: "M11", X: "X" };
   const rowOut = (row, N) => { let t = ""; for (let d = 1; d <= N; d++) t += CH[(row || {})[d]] || "."; return t.replace(/\.+$/, ""); };
@@ -290,6 +313,6 @@
     } catch (e) { return null; }
   }
 
-  root.L = { DUTY, MON, DOW, pad, parse, ymOf, shift, daysIn, dow, label, uid, blankState, clean, days, newMonth, month, monthRW, roll, everyone, order, poolOf, where, group, homeOf, lines, val, code, tag, text, setVal, setWork, get, flag, put, need, title, reqOn, freeze, count, cover, progress, rest, cellIssue, issues, rowOut, rowIn, readBlock, enc, dec, pack, unpack, phone };
+  root.L = { DUTY, MON, DOW, pad, parse, ymOf, shift, daysIn, dow, label, uid, blankState, clean, days, newMonth, month, monthRW, roll, everyone, order, poolOf, where, group, homeOf, lines, val, code, tag, text, setVal, setWork, get, flag, put, need, title, reqOn, freeze, count, cover, progress, rest, cellIssue, issues, rowOut, rowIn, readBlock, enc, dec, pack, unpack, phone, takeReqs, guess };
   if (typeof module !== "undefined") module.exports = root.L;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -84,3 +84,12 @@ test("two devices: changes are put together, not over each other", () => {
   eq.equal(L.get(m, ym, "s1", 2), "M11"); eq.equal(L.get(m, ym, "s2", 1), ""); eq.equal(L.get(m, ym, "s3", 5), "X"); eq.equal(L.get(m, "2027-02", "s1", 1), "M5"); eq.equal(m.people[0].name, "NEW");
   eq.deepEqual(C.diff(C.split(m), C.split(L.clean(m))), []);
 });
+
+test("requests from the MICU Roster app", () => {
+  const s = L.blankState(), ym = "2027-02", q = { ym, emp: "555", name: "Dr One", days: [7, 8], note: "every Friday M11" }; let k;
+  eq.equal(L.takeReqs(s, [q], "2027-01", 1), null); s.people[0].emp = "555"; s.reqs = L.takeReqs(s, [q], "2027-01", 1);
+  eq.equal(s.reqs.length, 1); eq.equal(s.reqs[0].pid, s.people[0].id); eq.equal(L.takeReqs(s, [q], "2027-01", 2), null); eq.equal(L.takeReqs(L.clean(s), [q], "2027-01", 2), null);
+  s.reqs[0].done = true; s.reqs = L.takeReqs(s, [{ ...q, days: [8, 9] }], "2027-01", 3); k = L.clean(s).reqs[0]; eq.equal(k.done, false); eq.deepEqual(k.was, [7, 8]); eq.deepEqual(k.days, [8, 9]);
+  s.reqs[0].done = true; s.reqs = L.takeReqs(s, [], "2027-01", 4); eq.deepEqual(s.reqs[0].was, [8, 9]); eq.deepEqual(s.reqs[0].days, []); s.reqs[0].done = true; eq.equal(L.takeReqs(L.clean(s), [], "2027-01", 5), null);
+  eq.equal(L.takeReqs(L.blankState(), [{ ...q, ym: "2026-12" }], "2027-01", 1), null);
+});
