@@ -94,7 +94,7 @@
       const c = L.count(S, ym, p.id), last = !people[i + 1] || people[i + 1].pool !== p.pool;
       const cells = D.map((d) => {
         const v = L.val(S, ym, p, d), full = L.get(S, ym, p.id, d), gone = !p.ex && !v && full, mt = L.mark(S, ym, p, d), is = v && L.cellIssue(S, ym, p.id, d), rq = L.reqOn(S, ym, p.id, d), mk = !p.ex && !gone && L.flag(S, ym, "mark", p.id, d), lk = v && L.flag(S, ym, "lock", p.id, d), sel = ui.sel && ui.sel.pid === p.id && ui.sel.ex === p.ex && ui.sel.d === d;
-        return `<td class="c${cls(d)}${sel && !ui.mode ? " sel" : ""}${inR(i, d) ? " rs" : ""}${mk ? " mk-" + mk : ""}" data-act="cell" data-p="${p.id}" data-x="${p.ex}" data-d="${d}" data-i="${i}"${gone ? ` title="${full} in ${esc(L.poolOf(S, L.where(S, ym, p, d)).name)}"` : is ? ` title="${esc(is.text)}"` : ""}>${v ? `<b class="${v === "X" ? "x" : "gl " + v.toLowerCase()}${is ? " is-" + is.sev : ""}">${v}${mt ? `<sup>${esc(mt)}</sup>` : ""}</b>` : gone ? `<b class="gone">${full}</b>` : rq && !p.ex ? '<b class="rq">ask</b>' : ""}${lk ? '<i class="lk"></i>' : ""}</td>`;
+        return `<td class="c${cls(d)}${sel && !ui.mode ? " sel" : ""}${inR(i, d) ? " rs" : ""}${mk ? " mk-" + mk : ""}" data-act="cell" data-p="${p.id}" data-x="${p.ex}" data-d="${d}" data-i="${i}"${gone ? ` title="${full} in ${esc(L.poolOf(S, L.where(S, ym, p, d)).name)}"` : is ? ` title="${esc(is.text)}"` : ""}>${v ? `<b class="${v === "X" ? "x" : "gl " + v.toLowerCase()}${is ? " is-" + is.sev : ""}${mt ? " two" : ""}">${v}${mt ? `<small>(${esc(mt)})</small>` : ""}</b>` : gone ? `<b class="gone">${full}</b>` : rq && !p.ex ? '<b class="rq">ask</b>' : ""}${lk ? '<i class="lk"></i>' : ""}</td>`;
       }).join("");
       const add = last && S.set.cross === "row" && !guest ? `<button data-act="addLine" data-v="${p.pool}">+ Add name</button>` : "";
       return `<tr${p.ex ? ' class="ex"' : ""}><th class="nm"><button data-act="${guest ? "none" : p.ex ? "exLine" : "editPerson"}" data-v="${p.id}" data-i="${i}" data-x="${p.ex}"><span>${esc(p.name)}</span>${p.ex ? `<small>${esc(poolName(p.k, p.g))}</small>` : S.set.showId && p.emp ? `<small>${esc(p.emp)}</small>` : ""}</button></th>${cells}${p.ex ? '<td colspan="4"></td>' : `<td class="t">${c.M5}</td><td class="t">${c.K2}</td><td class="t">${c.M11}</td><td class="t tot">${c.total}</td>`}</tr>${p.gap || add ? `<tr class="gap${add ? " add" : ""}"><th class="nm">${add}</th>${D.map((d) => `<td class="${cls(d)}"></td>`).join("")}<td colspan="4"></td></tr>` : ""}`;
@@ -117,8 +117,8 @@
   const poolName = (k, gid) => { const x = L.poolOf(S, k), g = S.groups.find((y) => y.id === gid); return x ? x.name : g ? g.name : ""; };
   // r = a line of the sheet: { id, ex }
   function place(r, d, v) {
-    const p = L.homeOf(S, ui.ym, r.id), was = L.get(S, ui.ym, r.id, d), w = p && L.where(S, ui.ym, p, d), moved = v && DUTY[was] && S.set.cross === "row" && w !== r.ex;
-    change(() => L.setVal(S, ui.ym, r, d, v), moved ? `Moved here from ${w ? poolName(w) : "the usual line"}` : "");
+    const p = L.homeOf(S, ui.ym, r.id), was = L.get(S, ui.ym, r.id, d), w = p && L.where(S, ui.ym, p, d), keep = !r.ex && !!L.mark(S, ui.ym, { ...p, ex: "" }, d), moved = v && DUTY[was] && S.set.cross === "row" && !keep && w !== r.ex;
+    change(() => L.setVal(S, ui.ym, r, d, v, keep), moved ? `Moved here from ${w ? poolName(w) : "the usual line"}` : "");
   }
   const base = (pid, d) => guest && (guest.base[pid] || {})[d];
   function tapCell(r, d) {
@@ -159,7 +159,7 @@
     const g = target(); if (!g) { toast("Choose the boxes first"); return null; }
     const a = rows(), cells = [], out = [];
     for (let i = g.r1; i <= g.r2; i++) {
-      const r = []; for (let d = g.c1; d <= g.c2; d++) r.push(L.val(S, ui.ym, a[i], d)); cells.push(r); out.push(r.join("\t"));
+      const r = []; for (let d = g.c1; d <= g.c2; d++) r.push(L.text(S, ui.ym, a[i], d)); cells.push(r); out.push(r.join("\t"));
       if (a[i].gap && i < g.r2) out.push(r.map(() => "").join("\t")); // the blank line of the sheet, so rows match in Excel
     }
     clip = { cells, text: out.join("\n") }; ui.open = "";
@@ -176,7 +176,7 @@
   let quiet = false;
   function wipe(g, v) {
     const a = rows(); let skip = 0, n = 0; const todo = [];
-    for (let i = g.r1; i <= g.r2; i++) for (let d = g.c1; d <= g.c2; d++) { const w = L.val(S, ui.ym, a[i], d); if (w === v) continue; if (fixed(a[i].id, d)) skip++; else { todo.push([a[i], d]); n++; } }
+    for (let i = g.r1; i <= g.r2; i++) for (let d = g.c1; d <= g.c2; d++) { const w = L.text(S, ui.ym, a[i], d); if (w === v) continue; if (fixed(a[i].id, d)) skip++; else { todo.push([a[i], d]); n++; } }
     if (n) change(() => { for (const [r, d] of todo) L.setVal(S, ui.ym, r, d, v); });
     return { n, skip };
   }
@@ -201,7 +201,7 @@
       }
       done = box([g.r1, g.c1], [last, Math.min(N, g.c1 + W * rx - 1)]);
     }
-    let skip = 0; const todo = put.filter(([r, d, v]) => { if (L.val(S, ui.ym, r, d) === v) return false; if (fixed(r.id, d)) { skip++; return false; } return true; });
+    let skip = 0; const todo = put.filter(([r, d, v]) => { if (L.text(S, ui.ym, r, d) === v) return false; if (fixed(r.id, d)) { skip++; return false; } return true; });
     ui.open = ""; if (done && ui.mode) ui.rng = done;
     if (todo.length) change(() => { for (const [r, d, v] of todo) L.setVal(S, ui.ym, r, d, v); }); else render();
     toast((todo.length ? "Pasted." : "Nothing changed.") + locked(skip) + (lost ? ` ${plural(lost, "duty").replace("dutys", "duties")} did not fit in the sheet.` : "") + (o.unknown && o.unknown.length ? ` Not in this roster: ${o.unknown.slice(0, 4).join(", ")}.` : ""), !!todo.length);
@@ -315,10 +315,10 @@
     del: ({ p }) => { const a = Object.keys(S.months).filter((ym) => ym >= today() && S.months[ym].cells[p.id]).sort(); return [`Delete ${p.name}?`, `<p class="sub">Past months stay as they are.</p><div class="stack"><button class="opt" data-act="delNow" data-v="all"><b>Remove now</b><small>${a.length ? "Also clears duties in " + a.map(L.label).join(", ") : "Not on any present or coming roster"}</small></button>${a.length ? `<button class="opt" data-act="delNow" data-v="keep"><b>Keep in ${L.label(a[a.length - 1])} and before</b><small>Leaves from ${L.label(L.shift(a[a.length - 1], 1))}</small></button>` : ""}${btn("close", "Cancel")}</div>`]; },
     group: ({ g, isNew }) => { const q = isNew ? g : L.need(S, ui.ym, g); return [isNew ? "Add roster" : `${g.name} roster`, `${F("gn", "Name", g.name)}${F("gt", "Sheet title", g.title)}<div class="pair">${F("gm", "Morning, each day", q.m, { type: "number", x: 'min="0" max="50" inputmode="numeric"' })}${F("gk", "Night, each day", q.n, { type: "number", x: 'min="0" max="50" inputmode="numeric"' })}</div>${isNew ? "" : `<label class="check"><input type="checkbox" id="go"> Use these numbers only for ${L.label(ui.ym)}</label>`}<p class="mute">M11 counts in both morning and night.</p>${isNew ? "" : btn("addPool", "Add a part to this sheet", { i: "plus" })}<div class="acts">${btn("saveGroup", "Save", { c: "gl m5" })}${isNew || S.groups.length < 2 ? "" : btn("delGroup", "Delete roster", { c: "danger" })}</div>`]; },
     pool: ({ k, g, isNew }) => [isNew ? "Add a part" : k.name, `<p class="sub">A part of the ${esc(g.name)} sheet, with a blank line before the next one.</p>${F("kn", "Name", k.name, { x: 'maxlength="40"' })}${F("km", "Letter beside a duty", k.mark, { x: 'maxlength="4"' })}<div class="acts">${btn("savePool", "Save", { c: "gl m5" })}${isNew || g.pools.length < 2 ? "" : btn("delPool", "Delete part", { c: "danger" })}</div>`],
-    addLine: ({ k }) => { const x = L.poolOf(S, k), on = new Set(rows().filter((r) => r.pool === k).map((r) => r.id)); return [`Add a name under ${x.name}`, `<p class="sub">For a doctor who works some duties here this month. The duty you place on the new line leaves the usual line, and the total stays the same.</p>${S.groups.map((g) => { const a = L.roll(S, ui.ym, g.id).filter((p) => !on.has(p.id)); return a.length ? `<h4>${esc(g.name)}</h4><div class="months">${a.map((p) => `<button class="btn" data-act="lineFor" data-v="${p.id}"><span>${esc(p.name)}${p.post ? `<small>${esc(p.post)}</small>` : ""}</span></button>`).join("")}</div>` : ""; }).join("")}`]; },
+    addLine: ({ k }) => { const x = L.poolOf(S, k), on = new Set(rows().filter((r) => r.pool === k).map((r) => r.id)); return [`Add a name under ${x.name}`, `<p class="sub">For a doctor who works some duties here this month. A duty placed on the new line shows with a letter in the doctor's own roster, such as M11 (S), and counts once in the total.</p>${S.groups.map((g) => { const a = L.roll(S, ui.ym, g.id).filter((p) => !on.has(p.id)); return a.length ? `<h4>${esc(g.name)}</h4><div class="months">${a.map((p) => `<button class="btn" data-act="lineFor" data-v="${p.id}"><span>${esc(p.name)}${p.post ? `<small>${esc(p.post)}</small>` : ""}</span></button>`).join("")}</div>` : ""; }).join("")}`]; },
     exLine: ({ pid, ex }) => [person(pid).name, `<p class="sub">Added under ${esc(poolName(ex))} for ${L.label(ui.ym)}.</p><div class="stack"><button class="opt" data-act="dropLine" data-v="back"><b>Remove this line</b><small>Its duties go back to the usual line</small></button><button class="opt" data-act="dropLine" data-v="del"><b>Remove this line and its duties</b><small></small></button>${btn("close", "Cancel")}</div>`],
     title: () => ["Sheet title", `${F("st", "Title for " + L.label(ui.ym), L.title(S, ui.ym, G()))}<div class="acts">${btn("saveTitle", "Save", { c: "gl m5" })}${L.month(S, ui.ym).title[G().id] ? btn("resetTitle", "Use the usual title") : ""}</div>`],
-    more: () => [`${G().name}, ${L.label(ui.ym)}`, `<div class="stack">${[["lockAll", "Lock everything placed", "Tapping, pasting and clearing will not change it"], ["unlockAll", "Unlock everything", ""], ["clearOpen", "Clear duties that are not locked", "X stays"], ["clearAll", "Clear the whole sheet", "Locked duties and X too"], ["needMonth", "People needed each day", "For this month or every month"], ["cross", S.set.cross === "row" ? "Show other posts as a letter" : "Show other posts on an added line", S.set.cross === "row" ? "M11 (S), M5 (M) beside the duty, no added lines" : "The name is added under the other group"], ["paste", "Paste a reply link", "Duties or a request sent to you"]].map(([a, t, s]) => `<button class="opt" data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join("")}</div>`],
+    more: () => [`${G().name}, ${L.label(ui.ym)}`, `<div class="stack">${[["lockAll", "Lock everything placed", "Tapping, pasting and clearing will not change it"], ["unlockAll", "Unlock everything", ""], ["clearOpen", "Clear duties that are not locked", "X stays"], ["clearAll", "Clear the whole sheet", "Locked duties and X too"], ["needMonth", "People needed each day", "For this month or every month"], ["cross", S.set.cross === "row" ? "Show other posts as a letter" : "Show other posts on an added line", S.set.cross === "row" ? "M11 (S), M5 (R) beside the duty, no added lines" : "The name is added under the group where they work"], ["paste", "Paste a reply link", "Duties or a request sent to you"]].map(([a, t, s]) => `<button class="opt" data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join("")}</div>`],
     settings: () => ["Settings", `<h4>Theme</h4><div class="themes">${THEMES.map(([k, t, c]) => `<button data-act="theme" data-v="${k}" aria-pressed="${S.set.theme === k}"><span>${c.split(",").map((x) => `<i style="background:${x}"></i>`).join("")}</span>${t}</button>`).join("")}</div>
       <h4>Font</h4><div class="seg">${FONTS.map(([k, t]) => `<button data-act="font" data-v="${k}" style="font-family:${t}" aria-selected="${S.set.font === k}">${t}</button>`).join("")}</div><div class="seg">${[["", "Normal"], ["1", "Bold"]].map(([k, t]) => `<button data-act="weight" data-v="${k}" aria-selected="${S.set.bold === !!k}">${t}</button>`).join("")}</div>
       <label class="check"><input type="checkbox" data-in="showId" id="sid" ${S.set.showId ? "checked" : ""}> Show IDs on the sheet and in files</label><label class="check"><input type="checkbox" data-in="whyOut" id="wo" ${S.set.whyOut === false ? "" : "checked"}> Print the reasons for short days under the sheet</label>
@@ -363,7 +363,7 @@
   }
   function startGuest(o) {
     const N = L.daysIn(o.ym), theme = THEMES.some((t) => t[0] === o.set) ? o.set : "blaze", list = (a) => (Array.isArray(a) ? a : []);
-    const s = { groups: [], people: [], set: { theme, font: "poppins", bold: true } };
+    const s = { v: 2, groups: [], people: [], set: { theme, font: "poppins", bold: true } };
     if (o.t === "fill") {
       s.groups = [{ id: o.g, name: o.n, title: "", m: (o.q || {}).m, n: (o.q || {}).n }]; s.people = list(o.p).map((p) => ({ id: p[0], g: o.g, name: p[1], gap: p[2], ...(p[4] ? { g: p[3], k: p[4] } : {}) }));
       if (Array.isArray(o.gs)) s.groups = o.gs.map((x) => ({ id: x[0], name: x[1], title: "", m: x[2], n: x[3], pools: list(x[4]).map((k) => ({ id: k[0], name: k[1], mark: k[2] })) }));

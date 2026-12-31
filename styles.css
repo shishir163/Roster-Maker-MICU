@@ -189,3 +189,5 @@ body:has(.two-row) .toast{bottom:calc(200px + env(safe-area-inset-bottom))}@medi
 [hidden]{display:none!important}
 .cov .nm{white-space:nowrap}.cov .nm small{font-size:11px}
 @media(max-width:560px){.wide>.acts .btn{flex:1 1 28%;padding:9px 6px;font-size:14px;gap:6px}}
+/* duty done in another roster, on the doctor's own line: M11 over (S) */
+.sheet .c b.two{height:auto;line-height:1.05;padding:3px 2px}.c b.two small{display:block;font-size:10px;font-weight:400}

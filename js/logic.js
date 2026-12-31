@@ -21,11 +21,11 @@
     for (let i = 1; i <= 8; i++) people.push({ id: "s" + i, g: "spec", name: "DR SPECIALIST " + i, emp: "", post: "", k: i > 4 ? "spec-2" : "spec-1" });
     for (let i = 1; i <= 6; i++) people.push({ id: "r" + i, g: "rmo", name: "DR MEDICAL OFFICER " + i, emp: "", post: "", k: "rmo-1" });
     return {
-      v: 1,
+      v: 2,
       set: { theme: "blaze", font: "poppins", bold: true, showId: true, cross: "row" },
       groups: [
         { id: "spec", name: "Specialist", title: "MICU SPECIALIST ROSTER", m: 2, n: 2, pools: [{ id: "spec-1", name: "Senior Specialist", mark: "Sr" }, { id: "spec-2", name: "Junior Specialist", mark: "S" }] },
-        { id: "rmo", name: "RMO", title: "MICU RMO ROSTER", m: 2, n: 1, pools: [{ id: "rmo-1", name: "RMO", mark: "M" }] },
+        { id: "rmo", name: "RMO", title: "MICU RMO ROSTER", m: 2, n: 1, pools: [{ id: "rmo-1", name: "RMO", mark: "R" }] },
       ],
       people, months: {}, reqs: [],
     };
@@ -37,7 +37,7 @@
     const str = (x, n) => String(x == null ? "" : x).slice(0, n || 80);
     const key = (x) => str(x, 40).replace(/[^\w-]/g, "");
     const num = (x) => Math.max(0, Math.min(50, Math.round(+x) || 0));
-    const b = blankState(), s = { v: 1, set: Object.assign(b.set), groups: [], people: [], months: {}, reqs: [] };
+    const b = blankState(), s = { v: 2, set: Object.assign(b.set), groups: [], people: [], months: {}, reqs: [] };
     if (o.set) for (const k of ["theme", "font"]) if (o.set[k]) s.set[k] = key(o.set[k]);
     if (o.set && o.set.whyOut === false) s.set.whyOut = false;
     if (o.set) for (const k of ["bold", "showId"]) if (k in o.set) s.set[k] = !!o.set[k];
@@ -52,11 +52,12 @@
         let i = 0; const a = list.filter((p) => p.g === g.id), old = a.some((p) => !g.pools.some((k) => k.id === p.k));
         if (old || !g.pools.length) for (const p of a) { p.k = g.id + "-" + (i + 1); if (p.gap) i++; }
         const n = new Set(a.map((p) => p.k)).size || 1;
-        for (let j = 1; j <= Math.max(1, i + 1); j++) { const id = g.id + "-" + j; if (g.pools.some((k) => k.id === id) || (g.pools.length && !a.some((p) => p.k === id))) continue; if (j > 1 && !a.some((p) => p.k === id)) continue; g.pools.push(g.id === "spec" && n === 2 && j < 3 ? { id, name: ["Senior Specialist", "Junior Specialist"][j - 1], mark: ["Sr", "S"][j - 1] } : { id, name: n > 1 ? g.name + " " + j : g.name, mark: g.id === "rmo" ? "M" : g.name.slice(0, 1).toUpperCase() }); }
+        for (let j = 1; j <= Math.max(1, i + 1); j++) { const id = g.id + "-" + j; if (g.pools.some((k) => k.id === id) || (g.pools.length && !a.some((p) => p.k === id))) continue; if (j > 1 && !a.some((p) => p.k === id)) continue; g.pools.push(g.id === "spec" && n === 2 && j < 3 ? { id, name: ["Senior Specialist", "Junior Specialist"][j - 1], mark: ["Sr", "S"][j - 1] } : { id, name: n > 1 ? g.name + " " + j : g.name, mark: g.id === "rmo" ? "R" : g.name.slice(0, 1).toUpperCase() }); }
       }
       for (const p of list) delete p.gap;
     };
     split(s.people);
+    if (!(o.v >= 2)) for (const g of s.groups) for (const k of g.pools) if (k.id === "rmo-1" && k.mark === "M") k.mark = "R"; // the first letter used for RMO
     const grid = (src, ym, fn) => {
       const out = {}, n = daysIn(ym);
       for (const pid of Object.keys(src || {})) {
@@ -127,21 +128,26 @@
     });
     return out;
   }
-  // What a line shows on a day. In "row" style a duty done elsewhere is shown on the added line only.
+  // What a line shows on a day. A duty done in another roster stays on the doctor's own line with a letter, M11 (S).
+  // In "row" style a duty in another part of the same sheet is shown on the added line only.
   function val(s, ym, r, d) {
     const v = get(s, ym, r.id, d), w = v && where(s, ym, r, d);
-    return r.ex ? (w === r.ex ? v : "") : w && s.set.cross === "row" ? "" : v;
+    return r.ex ? (w === r.ex ? v : "") : w && s.set.cross === "row" && poolOf(s, w).g === r.g ? "" : v;
   }
-  const mark = (s, ym, r, d) => { const w = !r.ex && s.set.cross === "mark" && where(s, ym, r, d); return w ? poolOf(s, w).mark : ""; };
+  const mark = (s, ym, r, d) => { const w = !r.ex && where(s, ym, r, d), k = w && poolOf(s, w); return k && (s.set.cross === "mark" || k.g !== r.g) ? k.mark : ""; };
+  const text = (s, ym, r, d) => { const v = val(s, ym, r, d), k = v && mark(s, ym, r, d); return v + (k ? ` (${k})` : ""); };
   // Move a duty to another pool ("" = own pool). The added line stays, even when emptied, until it is removed.
   function setWork(s, ym, pid, d, k) {
     put(s, ym, "work", pid, d, k);
     if (k) { const x = monthRW(s, ym).extra; if (!(x[k] || []).includes(pid)) x[k] = [...(x[k] || []), pid]; }
   }
-  function setVal(s, ym, r, d, v) {
+  // v may carry a letter, "M11 (S)". keep = a changed duty stays in the pool where it was.
+  function setVal(s, ym, r, d, v, keep) {
+    const b = String(v).match(/^(M5|K2|M11) ?\((.+)\)$/); let to = "";
+    if (b) { v = b[1]; for (const g of s.groups) for (const k of g.pools) if (!to && k.id !== r.k && k.mark.toUpperCase() === b[2].toUpperCase() && (s.set.cross === "mark" || g.id !== r.g)) to = k.id; }
     if (!v) { if (!val(s, ym, r, d)) return; for (const k of ["cells", "work", "lock"]) put(s, ym, k, r.id, d, ""); return; }
     put(s, ym, "cells", r.id, d, v);
-    if (r.ex || s.set.cross === "row" || !DUTY[v]) setWork(s, ym, r.id, d, r.ex && DUTY[v] ? r.ex : "");
+    if (!keep || r.ex || !DUTY[v]) setWork(s, ym, r.id, d, DUTY[v] ? r.ex || to : "");
   }
   const need = (s, ym, g) => month(s, ym).need[g.id] || { m: g.m, n: g.n };
   const title = (s, ym, g) => month(s, ym).title[g.id] || `${g.title}, ${label(ym).toUpperCase()}`;
@@ -206,7 +212,7 @@
   // when the block brings its own dates and names. null = no duties in it.
   function readBlock(text, people, N) {
     const lines = String(text).replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n").slice(0, 200).map((l) => l.split("\t").slice(0, 80).map((c) => c.trim().replace(/^"(.*)"$/s, "$1").trim()));
-    const code = (c) => { const t = c.toUpperCase().replace(/\s+/g, ""); return DUTY[t] || t === "X" ? t : ["", "OFF", "N/A", "NA", "-", "."].includes(t) ? "" : null; };
+    const code = (c) => { const t = c.toUpperCase().replace(/\s+/g, ""); const b = t.match(/^(M5|K2|M11)\((.+)\)$/); return b ? `${b[1]} (${b[2]})` : DUTY[t] || t === "X" ? t : ["", "OFF", "N/A", "NA", "-", "."].includes(t) ? "" : null; };
     const W = Math.max(...lines.map((l) => l.length)), R = lines.map((l) => Array.from({ length: W }, (_, i) => l[i] || ""));
     const norm = (t) => t.toUpperCase().replace(/[^\p{L}\p{N}]/gu, "");
     const used = new Set(), who = (row, end) => { for (let i = 0; i < end; i++) { const t = norm(row[i]); if (!t) continue; const same = (x) => norm(x.name) === t || (x.emp && norm(x.emp) === t); let n = people.findIndex((x, j) => same(x) && !used.has(j)); if (n < 0) continue; used.add(n); return n; } return -1; };
@@ -246,6 +252,6 @@
     } catch (e) { return null; }
   }
 
-  root.L = { DUTY, MON, DOW, pad, parse, ymOf, shift, daysIn, dow, label, uid, blankState, clean, days, newMonth, month, monthRW, roll, everyone, order, poolOf, where, group, homeOf, lines, val, mark, setVal, setWork, get, flag, put, need, title, reqOn, freeze, count, cover, progress, rest, cellIssue, issues, rowOut, rowIn, readBlock, enc, dec };
+  root.L = { DUTY, MON, DOW, pad, parse, ymOf, shift, daysIn, dow, label, uid, blankState, clean, days, newMonth, month, monthRW, roll, everyone, order, poolOf, where, group, homeOf, lines, val, mark, text, setVal, setWork, get, flag, put, need, title, reqOn, freeze, count, cover, progress, rest, cellIssue, issues, rowOut, rowIn, readBlock, enc, dec };
   if (typeof module !== "undefined") module.exports = root.L;
 })(typeof window !== "undefined" ? window : globalThis);

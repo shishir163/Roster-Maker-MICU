@@ -10,7 +10,7 @@
     const N = L.daysIn(ym), people = L.lines(s, ym, g.id), rows = [], tint = TINT[String(s.set.theme).split("-")[0]] || TINT.blaze;
     people.forEach((p, i) => {
       const c = L.count(s, ym, p.id), cells = [];
-      for (let d = 1; d <= N; d++) { const v = L.val(s, ym, p, d), mk = L.mark(s, ym, p, d), m = MARK[L.flag(s, ym, "mark", p.id, d)]; cells.push({ v, t: v + (mk ? ` (${mk})` : ""), bg: m && (v || (!p.ex && !L.get(s, ym, p.id, d))) ? m : v === "X" ? XC : L.DUTY[v] ? tint[DUTIES.indexOf(v)] : L.dow(ym, d) === 5 ? FRI : "" }); }
+      for (let d = 1; d <= N; d++) { const v = L.val(s, ym, p, d), m = MARK[L.flag(s, ym, "mark", p.id, d)]; cells.push({ v, t: L.text(s, ym, p, d), bg: m && (v || (!p.ex && !L.get(s, ym, p.id, d))) ? m : v === "X" ? XC : L.DUTY[v] ? tint[DUTIES.indexOf(v)] : L.dow(ym, d) === 5 ? FRI : "" }); }
       // Duties shown on another line still belong to the doctor's total.
       const away = {}; for (const k of DUTIES) away[k] = p.ex ? 0 : c[k] - cells.filter((x) => x.v === k).length;
       rows.push({ name: p.name, emp: p.emp, ex: !!p.ex, cells, c, away });
@@ -105,7 +105,7 @@
       merges.push(`A${at}:${end}${at + rows - 1}`);
     }
     const wide = Math.max(14, ...k.rows.map((r) => (r ? r.name.length * 1.35 + 2 : 0)));
-    return { name: k.group, cols: [wide, ...(ids ? [11] : []), ...k.days.map(() => (k.rows.some((r) => r && r.cells.some((c) => c.t.length > 3)) ? 7.2 : 5.4)), 5.4, 5.4, 5.8, 8.5], rows: R, merges, freeze: [first, 3] };
+    return { name: k.group, cols: [wide, ...(ids ? [11] : []), ...k.days.map((_, j) => (k.rows.some((r) => r && r.cells[j].t.length > 3) ? 7.6 : 5.4)), 5.4, 5.4, 5.8, 8.5], rows: R, merges, freeze: [first, 3] };
   }
   const xlsx = (models) => workbook(models.map(rosterSheet));
 
@@ -145,7 +145,7 @@
     k.rows.forEach((r, i) => {
       if (!r) return; const y = top + (i + 2) * rh, c = y + rh / 2;
       T(r.name, x0 + nameW / 2, c, fz * 1.05, { max: nameW - 24 }); if (idW) T(r.emp, x0 + nameW + idW / 2, c, fz * 0.86, { max: idW - 12 });
-      r.cells.forEach((q, j) => { const x = dx + j * dayW; if (q.bg) box(x, y, dayW, "#" + q.bg); if (q.t) T(q.t, x + dayW / 2, c, fz, { max: dayW - 6 }); });
+      r.cells.forEach((q, j) => { const x = dx + j * dayW; if (q.bg) box(x, y, dayW, "#" + q.bg); if (q.t !== q.v) { T(q.v, x + dayW / 2, c - fz * 0.45, fz * 0.95, { max: dayW - 6 }); T(q.t.slice(q.v.length + 1), x + dayW / 2, c + fz * 0.55, fz * 0.85, { max: dayW - 6 }); } else if (q.v) T(q.v, x + dayW / 2, c, fz, { max: dayW - 6 }); });
       if (!r.ex) DUTIES.forEach((q, j) => T(String(r.c[q]), tx + (j + 0.5) * tw, c, fz, { w: 400 })); if (!r.ex) T(String(r.c.total), tx + 3 * tw + totW / 2, c, fz * 1.1, { w: 700 });
     });
     g.strokeStyle = "#" + LINE; g.lineWidth = 3; g.beginPath();
