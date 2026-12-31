@@ -20,10 +20,10 @@ test("duty in another pool moves to the added line, counts for that roster, and 
   let R = L.lines(s, ym, "rmo"), ex = R.find((r) => r.ex); eq.equal(R.length, 7); eq.equal(ex.id, "s7");
   L.setVal(s, ym, ex, 4, "M5");
   const home = L.lines(s, ym, "spec").find((r) => r.id === "s7");
-  eq.equal(L.text(s, ym, home, 4), "M5 (R)"); eq.equal(L.text(s, ym, ex, 4), "M5"); eq.equal(L.count(s, ym, "s7").total, 1);
+  eq.equal(L.text(s, ym, home, 4), "M5"); L.monthRW(s, ym).ltag["rmo-1"] = { s7: "Reg" }; eq.equal(L.text(s, ym, home, 4), "M5 (Reg)"); eq.equal(L.text(s, ym, ex, 4), "M5"); eq.equal(L.count(s, ym, "s7").total, 1);
   eq.deepEqual(L.cover(s, ym, spec, 4), { m: 0, n: 0 }); eq.deepEqual(L.cover(s, ym, rmo, 4), { m: 1, n: 0 });
-  L.setVal(s, ym, home, 4, "K2", true); eq.equal(L.text(s, ym, home, 4), "K2 (R)"); L.setVal(s, ym, home, 4, "M5 (R)"); eq.equal(L.where(s, ym, home, 4), "rmo-1");
-  s.set.cross = "mark"; eq.equal(L.lines(s, ym, "rmo").length, 6); eq.equal(L.val(s, ym, home, 4) + L.mark(s, ym, home, 4), "M5R");
+  L.setVal(s, ym, home, 4, "K2", true); eq.equal(L.text(s, ym, home, 4), "K2 (Reg)"); L.setVal(s, ym, home, 4, "M5 (Reg)"); eq.equal(L.where(s, ym, home, 4), "rmo-1");
+  s.set.cross = "mark"; eq.equal(L.lines(s, ym, "rmo").length, 6); L.put(s, ym, "tag", "s7", 4, "abc"); eq.equal(L.text(s, ym, home, 4), "M5 (abc)"); L.setVal(s, ym, home, 5, "K2 (picnic)"); eq.equal(L.text(s, ym, home, 5), "K2 (picnic)"); eq.equal(L.where(s, ym, home, 5), "");
   s.set.cross = "row"; L.setVal(s, ym, home, 4, "K2"); eq.equal(L.where(s, ym, home, 4), "");
   // junior in the senior part of the same sheet
   L.monthRW(s, ym).extra["spec-1"] = ["s6"]; R = L.lines(s, ym, "spec"); eq.equal(R[4].id, "s6"); eq.ok(R[4].gap); L.setVal(s, ym, R[4], 9, "M11"); eq.deepEqual(L.cover(s, ym, spec, 9), { m: 1, n: 1 });
@@ -53,7 +53,15 @@ test("reads blocks copied from Excel", () => {
   eq.deepEqual(L.readBlock("m5\t\tM 11\r\nOFF\tX\tK2\r\n", P, 31), { cells: [["M5", "", "M11"], ["", "X", "K2"]] });
   eq.deepEqual(L.readBlock("DR A\t001\tM5\t\t1\nDR B\t077\t\tK2\t1", P, 31), { cells: [["M5", ""], ["", "K2"]] });
   eq.deepEqual(L.readBlock("JAN\t30\t31\tTOTAL\n\tSAT\tSUN\t\nDR B\tM5\t\t1\n\t\t\t\nDR A\t\tK2\t1\nDR Z\tX\tM5\t1", P, 30), { named: [[1, 30, "M5"], [0, 30, ""]], unknown: ["DR Z"] });
-  eq.deepEqual(L.readBlock("M11 (S)\tk2(r)", P, 31), { cells: [["M11 (S)", "K2 (R)"]] });
+  eq.deepEqual(L.readBlock("M11 (S)\tk2(r)", P, 31), { cells: [["M11 (S)", "K2 (r)"]] });
   eq.equal(L.readBlock("hello there", P, 31), null);
   eq.deepEqual(L.readBlock("\t", P, 31), { cells: [["", ""]] });
+});
+
+test("an official X keeps its own colour, and only while it is an X", () => {
+  const s = L.blankState(), ym = "2027-01", r = L.lines(s, ym, "spec")[0];
+  L.setVal(s, ym, r, 5, "Xo"); eq.equal(L.val(s, ym, r, 5), "X"); eq.equal(L.code(s, ym, r, 5), "Xo"); eq.equal(L.text(s, ym, r, 5), "X");
+  eq.equal(L.code(L.clean(JSON.parse(JSON.stringify(s))), ym, r, 5), "Xo");
+  L.setVal(s, ym, r, 5, "X"); eq.equal(L.code(s, ym, r, 5), "X");
+  L.setVal(s, ym, r, 5, "Xo"); L.setVal(s, ym, r, 5, "M5"); L.setVal(s, ym, r, 5, "X"); eq.equal(L.code(s, ym, r, 5), "X");
 });

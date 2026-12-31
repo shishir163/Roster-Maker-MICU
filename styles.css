@@ -6,7 +6,7 @@
 @font-face{font-family:"Roboto";font-weight:700;font-display:swap;src:url("fonts/roboto-700.woff2") format("woff2")}
 
 /* Themes: --c1..3 are the big glossy cards, --m5/--k2/--m11 the duties. */
-:root{--r:20px;--fri:#C4281B;--bad:#D8321F;--good:#2E9E5B;--xc:#A9D6E5}
+:root{--r:20px;--fri:#C4281B;--bad:#D8321F;--good:#2E9E5B;--xc:#A9D6E5;--xo:#C9A6EC}
 [data-theme="blaze"]{color-scheme:dark;--bg:#0C0A0A;--grad:radial-gradient(110% 46% at 100% 0%,#43170F,transparent 70%),radial-gradient(90% 40% at 0% 100%,#332704,transparent 70%);--surface:#1C1716;--ink:#FFFDF7;--muted:#C2B7AF;--line:#3F3532;--hl:#FFC917;--c1:#FFC917;--c1o:#1A1300;--c2:#F1ECE4;--c2o:#17120F;--c3:#A93420;--c3o:#fff;--m5:#FFC917;--m5o:#1A1300;--k2:#EFEAE2;--k2o:#17120F;--m11:#B03824;--m11o:#fff}
 [data-theme="blaze-white"]{color-scheme:light;--bg:#FBF8F2;--grad:radial-gradient(110% 46% at 100% 0%,#FFE693,transparent 70%),radial-gradient(90% 40% at 0% 100%,#F3CFC6,transparent 70%);--surface:#fff;--ink:#17120F;--muted:#6A5F58;--line:#E0D6CA;--hl:#A93420;--c1:#FFC917;--c1o:#1A1300;--c2:#231E1C;--c2o:#fff;--c3:#A93420;--c3o:#fff;--m5:#FFC917;--m5o:#1A1300;--k2:#231E1C;--k2o:#fff;--m11:#B03824;--m11o:#fff}
 [data-theme="coffee"]{color-scheme:dark;--bg:#120C09;--grad:radial-gradient(110% 46% at 100% 0%,#4A2A17,transparent 70%),radial-gradient(90% 40% at 0% 100%,#33200F,transparent 70%);--surface:#211713;--ink:#FFF9F2;--muted:#CDB8A6;--line:#48352A;--hl:#D7A56B;--c1:#D7A56B;--c1o:#1E1008;--c2:#F6EFE7;--c2o:#1E1008;--c3:#6B3F22;--c3o:#fff;--m5:#D7A56B;--m5o:#1E1008;--k2:#F3EBE2;--k2o:#1E1008;--m11:#7B4B2A;--m11o:#fff}
@@ -191,3 +191,6 @@ body:has(.two-row) .toast{bottom:calc(200px + env(safe-area-inset-bottom))}@medi
 @media(max-width:560px){.wide>.acts .btn{flex:1 1 28%;padding:9px 6px;font-size:14px;gap:6px}}
 /* duty done in another roster, on the doctor's own line: M11 over (S) */
 .sheet .c b.two{height:auto;line-height:1.05;padding:3px 2px}.c b.two small{display:block;font-size:10px;font-weight:400}
+.sheet .c b.aw{box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--ink),transparent 45%)}.tags{margin:-4px 0 12px}.tags .btn{flex:none;min-height:38px;padding:6px 14px}
+.gl.xo{--c:var(--xo)}.chip.xo,i.xo,.cal i.xo{background:var(--xo)}.wide .gl.xo,.c b.xo{background:color-mix(in srgb,var(--xo),var(--surface) 35%)}
+.pal .x small{display:block;font-size:9.5px;font-weight:400;line-height:1}.xh{margin-top:18px}.xn{display:flex;gap:10px;align-items:flex-start;margin-top:8px}.xn .chip{flex:none}.xn textarea{flex:1;min-width:0}
