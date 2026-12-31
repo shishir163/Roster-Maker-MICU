@@ -17,3 +17,7 @@ In the browser of each device (`localStorage`). No doctor's name is in this repo
 
 ## Files
 `js/logic.js` rules and data, `js/export.js` files, `js/store.js` saving (the part to replace for Firebase), `js/app.js` screens. No build step. Tests: `node --test`.
+
+## Online saving
+
+`js/cloud.js` keeps one account's roster the same on all its devices, live, with Firebase (email sign-in and Firestore). It is off while `js/firebase-config.js` holds `null`. `firestore.rules` lets each account open only its own roster; paste it in the Firebase console and publish. `js/firebase.js` is the Firebase web SDK 13.5.1 bundled with esbuild (Apache 2.0). Changes are sent box by box, so work done offline on one device does not wipe out the other.

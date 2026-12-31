@@ -199,3 +199,4 @@ body:has(.two-row) .toast{bottom:calc(200px + env(safe-area-inset-bottom))}@medi
 .phr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,170px);gap:10px;align-items:center;padding:5px 0}.phr small{display:block;color:var(--muted);font-size:13px}.phr .bad{border-color:var(--bad)}
 .ph li{justify-content:space-between}.ph .btn{min-height:40px;padding:6px 14px;flex:none}
 .pick button{position:relative}.pick [aria-pressed="true"]::after{content:"X";position:absolute;right:5px;top:2px;font-size:12px}
+#cl{display:contents}.cl{position:relative}.cl i{position:absolute;right:7px;bottom:7px;width:10px;height:10px;border-radius:50%;border:2px solid var(--bg);background:var(--hl)}.cl.ok i{background:var(--good)}.cl.bad i{background:var(--bad)}

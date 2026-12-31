@@ -6,7 +6,7 @@
   const THEMES = [["blaze", "Blaze", "#0C0A0A,#FFC917,#B03824,#FFFFFF"], ["blaze-white", "Blaze White", "#FFFFFF,#FFC917,#B03824,#1C1817"], ["coffee", "Coffee", "#17100C,#7B4B2A,#D7A56B,#FFFFFF"], ["coffee-white", "Coffee White", "#FBF6F0,#7B4B2A,#D7A56B,#17100C"], ["graphite", "Graphite", "#0E0E10,#5B5F66,#B9BDC4,#FFFFFF"], ["graphite-white", "Graphite White", "#FFFFFF,#B9BDC4,#5B5F66,#0E0E10"]];
   const FONTS = [["poppins", "Poppins"], ["lato", "Lato"], ["roboto", "Roboto"]];
   const P = { home: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", grid: "M3 5h18v15H3zM3 10h18M8 5v15M14 5v15M3 15h18", year: "M4 5h16v16H4zM4 10h16M8 2v5M16 2v5M8 14h3M14 14h2M8 17h3", inbox: "M4 4h16v16H4zM4 14h5l1.5 2.5h3L15 14h5", team: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-7 7-7s7 3 7 7M16 3.5a4 4 0 0 1 0 7M18 14.5c2.500 1 4 3.500 4 6.500", gear: "M4 7h10M18 7h2M4 17h2M10 17h10M16 4.500v5M8 14.500v5", undo: "M8 5L3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3", redo: "M16 5l5 5-5 5M21 10H10a6 6 0 0 0 0 12h3", left: "M15 5l-7 7 7 7", right: "M9 5l7 7-7 7", out: "M12 15V3M7 8l5-5 5 5M4 14v6h16v-6", link: "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1", warn: "M12 3l10 18H2zM12 10v5M12 18v.5", ok: "M4 12l5 5L20 6", up: "M12 20V5M6 11l6-6 6 6", down: "M12 4v15M6 13l6 6 6-6", plus: "M12 5v14M5 12h14", more: "M5 12h.01M12 12h.01M19 12h.01", lock: "M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3", x: "M6 6l12 12M18 6L6 18" };
-  P.star = "M12 3l2.7 5.7 6.2.8-4.5 4.3 1.1 6.2L12 17l-5.5 3 1.1-6.2L3.1 9.5l6.2-.8z"; P.chat = "M4 20l1.2-3.9A8.2 8.2 0 1 1 8.2 19zM8.5 10.5h7M8.5 13.7h4.5";
+  P.cloud = "M7 18a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 8.600a4.700 4.700 0 0 1-.5 9.400z"; P.star = "M12 3l2.7 5.7 6.2.8-4.5 4.3 1.1 6.2L12 17l-5.5 3 1.1-6.2L3.1 9.5l6.2-.8z"; P.chat = "M4 20l1.2-3.9A8.2 8.2 0 1 1 8.2 19zM8.5 10.5h7M8.5 13.7h4.5";
   const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
   const btn = (act, txt, o = {}) => `<button class="btn ${o.c || ""}" data-act="${act}" ${o.d || ""}>${o.i ? ic(o.i) : ""}<span>${txt}</span></button>`;
   const icb = (act, i, lab, d = "") => `<button class="icb" data-act="${act}" aria-label="${lab}" title="${lab}" ${d}>${ic(i)}</button>`;
@@ -22,9 +22,11 @@
   const person = (id) => (L.month(S, ui.ym).roll || []).find((p) => p.id === id) || S.people.find((p) => p.id === id);
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
+  let cloud = null; // online saving, when Firebase is set up
   function persist() {
     if (guest) return Store.save(S, guest.key);
     if (!Store.save(S)) toast("Not saved: this browser has no space or blocks storage. Download a backup now.");
+    if (cloud) cloud.changed();
   }
   // Every change goes through here, so every change can be undone.
   function change(fn, msg) {
@@ -35,6 +37,23 @@
   let tt;
   function toast(t, undo) { const e = $("#toast"); e.innerHTML = `<span>${esc(t)}</span>${undo ? '<button data-act="undo">Undo</button>' : ""}`; e.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("on"), undo ? 5000 : 4000); }
 
+  // ---------- online ----------
+  const CL = { loading: ["Connecting", "warn"], waiting: ["Connecting", "warn"], out: ["Sign in for online saving", "bad"], ok: ["Saved online", "ok"], saving: ["Saving online", "warn"], offline: ["No internet. Changes wait on this device.", "warn"], choose: ["Choose which roster to keep", "bad"], error: ["Online saving has a problem", "bad"] };
+  const cloudBtn = () => { const [t, c] = CL[cloud.st.mode]; return `<button class="icb cl ${c}" data-act="online" aria-label="${t}" title="${t}">${ic("cloud")}<i></i></button>`; };
+  const DEFAULT = JSON.stringify(L.blankState().people);
+  function startCloud() {
+    if (!window.ROSTER_FIREBASE || cloud) return;
+    cloud = Cloud.start(window.ROSTER_FIREBASE, {
+      get: () => S,
+      blank: () => JSON.stringify(S.people) === DEFAULT && !S.reqs.length && !Object.values(S.months).some((m) => Object.keys(m.cells).length),
+      busy: () => !!ui.modal && ui.modal[0] !== "online" || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || ""),
+      replace(o) { const s = L.clean(o); if (!s) return; S = s; past = []; future = []; Store.save(S); render(); },
+      ask() { openModal("online"); },
+      status() { const e = $("#cl"); if (e && cloud) e.innerHTML = cloudBtn(); if (cloud && ui.modal && ui.modal[0] === "online" && !$("#modal input")) drawModal(); else if (cloud && cloud.st.email && ui.modal && ui.modal[0] === "online") drawModal(); },
+    });
+    render();
+  }
+
   // ---------- frame ----------
   const TABS = [["home", "Home", "home"], ["sheet", "Roster", "grid"], ["year", "Year", "year"], ["reqs", "Requests", "inbox"], ["team", "Doctors", "team"]];
   function render() {
@@ -44,7 +63,7 @@
     const bg = getComputedStyle(r).getPropertyValue("--bg").trim(); $('meta[name="theme-color"]').content = bg;
     const open = S.reqs.filter((q) => !q.done).length;
     if (guest) $("#app").innerHTML = guest.t === "ask" ? askView() : guestTop() + `<main class="wide">${sheetView()}</main>`;
-    else $("#app").innerHTML = `<header class="top"><div class="brand"><i class="logo gl m5"></i><b>Roster Maker</b></div><div class="tools">${icb("undo", "undo", "Undo", past.length ? "" : "disabled")}${icb("redo", "redo", "Redo", future.length ? "" : "disabled")}${icb("settings", "gear", "Settings")}</div></header>
+    else $("#app").innerHTML = `<header class="top"><div class="brand"><i class="logo gl m5"></i><b>Roster Maker</b></div><div class="tools">${icb("undo", "undo", "Undo", past.length ? "" : "disabled")}${icb("redo", "redo", "Redo", future.length ? "" : "disabled")}${cloud ? `<span id="cl">${cloudBtn()}</span>` : ""}${icb("settings", "gear", "Settings")}</div></header>
       <nav class="nav">${TABS.map(([k, t, i]) => `<button data-act="tab" data-v="${k}" ${ui.tab === k ? 'aria-current="page"' : ""}>${ic(i)}<span>${t}</span>${k === "reqs" && open ? `<em>${open}</em>` : ""}</button>`).join("")}</nav>
       <main class="${ui.tab === "sheet" ? "wide" : ""}">${{ home, sheet: sheetView, year: yearView, reqs: reqView, team: teamView }[ui.tab]()}</main>`;
     const s2 = $("#scroll"); if (s2 && x && cur === view) { s2.scrollLeft = x[0]; s2.scrollTop = x[1]; }
@@ -332,7 +351,7 @@
     full: ({ url, sr, text }) => ["Senior link", `<p class="full1">${ic("star")}<span><b>Special link for ${esc(sr.name)}.</b> It can place M5, K2, M11 and X for everybody. Do not send it to a group.</span></p><p class="sub">${L.label(ui.ym)}, all rosters. What you have placed already is shown and cannot be changed.</p><div class="acts">${waBtn(sr.ph, text, `Send to ${esc(sr.name)}`)}${btn("copyLink", "Copy link", { i: "link" })}</div>${sr.ph ? "" : '<p class="note">No WhatsApp number is saved for this person, so WhatsApp will ask who to send it to.</p>'}${linkBox(url)}${btn("setSenior", "Change person or number")}`],
     senior: () => { const x = senior() || {}, on = x.id || (x.name ? "+" : ""); return ["Who gets the senior link?", `<p class="sub">One fixed person. That link can place M5, K2, M11 and X for everybody.</p><label class="field"><span>Person</span><select id="sp" data-in="senior"><option value="">Choose</option>${S.groups.map((g) => `<optgroup label="${esc(g.name)}">${L.order(S, S.people, g.id).map((p) => `<option value="${p.id}" ${p.id === on ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</optgroup>`).join("")}<option value="+" ${on === "+" ? "selected" : ""}>Somebody not on the roster</option></select></label><div id="snl" ${on === "+" ? "" : "hidden"}>${F("sn", "Name", on === "+" ? x.name : "", { x: 'maxlength="60"' })}</div>${F("sw", "WhatsApp number", x.ph ? "+" + x.ph : "", { type: "tel", x: 'maxlength="24" placeholder="01XXXXXXXXX"' })}${btn("saveSenior", "Save and make the link", { c: "gl m5" })}`]; },
     ask: ({ url, own, text }) => ["Ask doctors", `<p class="sub">For ${L.label(ui.ym)}. With these links a doctor can only mark X and write a note.</p><h4>One link for the group</h4><div class="acts">${waBtn("", text, "Send to group")}${btn("copyLink", "Copy link", { i: "link" })}</div>${linkBox(url)}<h4>Or to each doctor</h4><ul class="list ph">${S.groups.flatMap((g) => L.roll(S, ui.ym, g.id)).map((p) => { const q = S.people.find((x) => x.id === p.id) || p; return own[p.id] ? `<li><span>${esc(p.name)}</span>${q.ph ? waBtn(q.ph, own[p.id], "Send") : btn("phones", "Add number", { d: `data-v="${p.id}"` })}</li>` : ""; }).join("")}</ul>`],
-    phones: () => ["WhatsApp numbers", `<p class="sub">Kept only in this browser and in your backup file. Numbers starting with 01 are read as Bangladesh. For another country, write its code first.</p><label class="phr"><span><b>Your own number</b><small>Replies come here. It is inside the links you send.</small></span><input type="tel" data-in="ph" data-p="" value="${S.set.me ? "+" + S.set.me : ""}" placeholder="01XXXXXXXXX" maxlength="24"></label>${S.groups.map((g) => `<h4>${esc(g.name)}</h4>${L.order(S, S.people, g.id).map((p) => `<label class="phr"><span>${esc(p.name)}</span><input type="tel" data-in="ph" data-p="${p.id}" value="${p.ph ? "+" + p.ph : ""}" placeholder="01XXXXXXXXX" maxlength="24"></label>`).join("")}`).join("")}<div class="acts">${btn("close", "Done", { c: "gl m5" })}</div>`],
+    phones: () => ["WhatsApp numbers", `<p class="sub">Kept only ${cloud && cloud.st.email ? "in your account" : "in this browser"} and in your backup file. Numbers starting with 01 are read as Bangladesh. For another country, write its code first.</p><label class="phr"><span><b>Your own number</b><small>Replies come here. It is inside the links you send.</small></span><input type="tel" data-in="ph" data-p="" value="${S.set.me ? "+" + S.set.me : ""}" placeholder="01XXXXXXXXX" maxlength="24"></label>${S.groups.map((g) => `<h4>${esc(g.name)}</h4>${L.order(S, S.people, g.id).map((p) => `<label class="phr"><span>${esc(p.name)}</span><input type="tel" data-in="ph" data-p="${p.id}" value="${p.ph ? "+" + p.ph : ""}" placeholder="01XXXXXXXXX" maxlength="24"></label>`).join("")}`).join("")}<div class="acts">${btn("close", "Done", { c: "gl m5" })}</div>`],
     ready: ({ f, saved }) => ["Send on WhatsApp", `<p>${saved ? `${f.length > 1 ? "The files are" : `<b>${esc(f[0].name)}</b> is`} saved on this device. This browser cannot hand ${f.length > 1 ? "them" : "it"} to WhatsApp, so open WhatsApp, choose the group and attach ${f.length > 1 ? "them" : "it"} there.` : "The file is ready. Press Send, then choose WhatsApp and the group."}</p><div class="acts">${saved ? "" : btn("sendReady", "Send", { i: "chat", c: "gl wa" })}<a class="btn ${saved ? "gl wa" : ""}" target="_blank" rel="noopener" href="https://wa.me/">${ic("chat")}<span>Open WhatsApp</span></a></div>`],
     paste: () => ["Paste a reply link", `<p class="sub">Paste the link here, or the whole WhatsApp message.</p>${F("pst", "Link", "", { area: 1 })}${btn("readPaste", "Open it", { c: "gl m5" })}`],
     take: ({ o, a, b }) => o.t === "req" ? ["New request", `<p><b>${esc(a)}</b> for ${L.label(o.ym)}</p><p>Days off: <b>${o.days.join(", ") || "none"}</b></p>${o.note ? `<p class="note">${esc(o.note)}</p>` : ""}<div class="acts">${btn("takeIt", "Add request", { c: "gl m5" })}${btn("close", "Not now")}</div>`]
@@ -349,7 +368,14 @@
     settings: () => ["Settings", `<h4>Theme</h4><div class="themes">${THEMES.map(([k, t, c]) => `<button data-act="theme" data-v="${k}" aria-pressed="${S.set.theme === k}"><span>${c.split(",").map((x) => `<i style="background:${x}"></i>`).join("")}</span>${t}</button>`).join("")}</div>
       <h4>Font</h4><div class="seg">${FONTS.map(([k, t]) => `<button data-act="font" data-v="${k}" style="font-family:${t}" aria-selected="${S.set.font === k}">${t}</button>`).join("")}</div><div class="seg">${[["", "Normal"], ["1", "Bold"]].map(([k, t]) => `<button data-act="weight" data-v="${k}" aria-selected="${S.set.bold === !!k}">${t}</button>`).join("")}</div>
       <label class="check"><input type="checkbox" data-in="showId" id="sid" ${S.set.showId ? "checked" : ""}> Show IDs on the sheet and in files</label><label class="check"><input type="checkbox" data-in="whyOut" id="wo" ${S.set.whyOut === false ? "" : "checked"}> Print the reasons for short days under the sheet</label>
-      <h4>Backup</h4><p class="mute">The rosters are kept in this browser only. Use a backup file to move them to your other device.</p><div class="acts">${btn("backup", "Download backup", { c: "gl m5" })}<label class="btn"><span>Open backup</span><input type="file" id="file" data-in="restore" accept=".json,application/json" hidden></label></div>`],
+      ${cloud ? `<h4>Phone and laptop</h4><p class="mute">${cloud.st.email ? `Signed in as ${esc(cloud.st.email)}. ${CL[cloud.st.mode][0]}.` : "Sign in to have the same roster on every device."}</p><div class="acts">${btn("online", cloud.st.email ? "Account" : "Sign in", { i: "cloud", c: "gl m5" })}</div>` : ""}<h4>Backup</h4><p class="mute">${cloud ? "A file with all rosters, to keep in a safe place." : "The rosters are kept in this browser only. Use a backup file to move them to your other device."}</p><div class="acts">${btn("backup", "Download backup", { c: "gl m5" })}<label class="btn"><span>Open backup</span><input type="file" id="file" data-in="restore" accept=".json,application/json" hidden></label></div>`],
+    online: ({ out }) => {
+      const st = cloud.st, how = CL[st.mode][0];
+      if (st.mode === "choose") return ["Two different rosters", `<p>This device has one roster and your online account has another. Which one do you want to keep everywhere? The other one will be replaced.</p><div class="acts">${btn("backup", "First save this device's roster as a file", { i: "out" })}</div><div class="stack"><button class="opt" data-act="cloudPick" data-v="1"><b>Keep the online roster</b><small>This device gets what is online</small></button><button class="opt" data-act="cloudPick" data-v=""><b>Keep this device's roster</b><small>It replaces what is online</small></button></div>`];
+      if (out) return ["Sign out", `<div class="stack"><button class="opt" data-act="cloudOut" data-v=""><b>Sign out</b><small>The roster stays on this device</small></button>${st.mode === "ok" ? '<button class="opt" data-act="cloudOut" data-v="1"><b>Sign out and remove the roster from this device</b><small>For a shared computer. It stays online in your account.</small></button>' : '<p class="note">Not everything is saved online yet, so the roster can only stay on this device for now.</p>'}</div>`];
+      if (st.email) return ["Phone and laptop", `<p><b>${how}.</b> ${st.mode === "error" ? esc(st.text) : ""}</p><p class="mute">Signed in as ${esc(st.email)}. Sign in with the same email on your other device. Only this account can open the roster.</p><div class="acts">${st.mode === "error" ? btn("cloudRetry", "Try again", { c: "gl m5" }) : ""}${btn("cloudLeave", "Sign out")}</div>`];
+      return ["Same roster on phone and laptop", `<p class="sub">Sign in with one email on both. The first time, press Create account.</p>${st.mode === "error" ? `<p class="note bad">${esc(st.text)}</p>` : ""}${F("ce", "Email", "", { type: "email", x: 'autocomplete="username" maxlength="100"' })}${F("cp", "Password, at least 8 letters or numbers", "", { type: "password", x: 'autocomplete="current-password" maxlength="100"' })}<div class="acts">${btn("cloudIn", "Sign in", { c: "gl m5" })}${btn("cloudNew", "Create account")}${btn("cloudReset", "Forgot password")}</div>`];
+    },
     pasteBox: () => ["Paste", `<p class="sub">Your browser did not hand over what you copied. Press and hold in the box, choose Paste, then press the button.</p>${F("pbx", "Copied boxes", "", { area: 1 })}${btn("pasteBoxGo", "Place on the sheet", { c: "gl m5" })}`],
     guestHelp: () => ["Place your duties", `<p>This is the roster for ${L.label(ui.ym)}. Choose M5, K2, M11 or X at the bottom, then tap the boxes, for any doctor. You can also tap one box to pick its duty. When you finish, press <b>Send back</b>.</p>${btn("close", "Start", { c: "gl m5" })}`],
   };
@@ -456,6 +482,7 @@
     } catch (e) { console.error(e); toast("The file could not be made: " + e.message); }
   }
 
+  const enter = (how) => { const e = val("ce"), p = $("#cp").value; if (!e || p.length < 8) return toast(e ? "The password needs at least 8 letters or numbers" : "Write your email"); cloud[how](e, p).then(() => { if (cloud.st.mode !== "choose" && ui.modal && ui.modal[0] === "online") close(); toast("Signed in"); }, (x) => toast(x.message)); };
   // A doctor who opens the same link again finds the days and note as they were.
   const keepAsk = () => Store.save({ pid: guest.pid, days: [...guest.days], note: guest.note }, guest.key);
 
@@ -507,6 +534,11 @@
     copyDir() { const d = prevDir(G()); change(() => { L.monthRW(S, ui.ym).dir[G().id] = d; }); },
     shareFill, shareAsk, paste() { openModal("paste"); }, async readPaste() { const o = await L.unpack(val("pst")); if (!o) return toast("That is not a Roster Maker link"); close(); receive(o); },
     copyLink() { const t = $("#lnk"); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).catch(() => { t.select(); if (!document.execCommand("copy")) throw 0; }).then(() => toast("Link copied"), () => toast("Press and hold the link to copy it")); },
+    online() { openModal("online"); }, cloudLeave() { openModal("online", { out: true }); }, cloudRetry() { cloud.retry(); },
+    cloudIn() { enter("signIn"); }, cloudNew() { enter("signUp"); },
+    cloudReset() { const e = val("ce"); if (!e) return toast("Write your email first"); cloud.reset(e).then(() => toast("A link to set a new password was sent to your email"), (x) => toast(x.message)); },
+    cloudPick(b) { cloud.choose(!!b.dataset.v); close(); toast("Done. Both devices will show the same roster."); },
+    cloudOut(b) { close(); cloud.signOut(!!b.dataset.v).then(() => toast("Signed out")); },
     setSenior() { openModal("senior"); }, phones() { openModal("phones"); },
     saveSenior() {
       const id = val("sp"), ph = L.phone(val("sw")), name = id === "+" ? val("sn") : id && person(id).name;
@@ -619,7 +651,7 @@
   });
   const readHash = async () => { const o = /#[dz]=/.test(location.hash) && (await L.unpack(location.hash)); if (o) { if (o.t === "duty" || o.t === "req") history.replaceState(null, "", location.href.split("#")[0]); receive(o); } else if (/#[dz]=/.test(location.hash)) toast(window.DecompressionStream ? "This link is damaged. Ask for it again." : "This browser is too old for the link. Update it, or open the link in Chrome."); };
   addEventListener("hashchange", () => { if (/#[dz]=/.test(location.hash)) location.reload(); });
-  Store.watch(() => { if (!guest) { const s = L.clean(Store.load()); if (s) { S = s; past = []; future = []; render(); } } });
-  render(); readHash();
+  Store.watch(() => { if (!guest) { const s = L.clean(Store.load()); if (s) { if (cloud) cloud.reload(); S = s; past = []; future = []; render(); } } });
+  render(); readHash().then(() => { if (!guest) startCloud(); });
   if ("serviceWorker" in navigator && location.protocol === "https:" && !(window.claude && window.claude.use)) navigator.serviceWorker.register("service-worker.js").catch(() => {});
 })();

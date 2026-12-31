@@ -76,3 +76,11 @@ test("WhatsApp numbers", () => {
   eq.equal(L.phone("+960 777 1234"), "9607771234"); for (const n of ["", "abc", "0171", null]) eq.equal(L.phone(n), "");
   const s = L.blankState(); s.people[0].ph = "01712345678"; eq.equal(L.clean(s).people[0].ph, "8801712345678");
 });
+test("two devices: changes are put together, not over each other", () => {
+  const C = require("../js/cloud.js"), ym = "2027-01", s = L.blankState(); L.put(s, ym, "cells", "s1", 1, "M5"); L.put(s, ym, "cells", "s2", 1, "K2");
+  const base = C.split(s), a = L.clean(s), b = L.clean(s);
+  L.put(a, ym, "cells", "s1", 2, "M11"); L.put(a, ym, "cells", "s2", 1, ""); a.people[0].name = "NEW"; L.put(b, ym, "cells", "s3", 5, "X"); L.put(b, "2027-02", "cells", "s1", 1, "M5");
+  const m = L.clean(C.join(C.merge(base, C.split(b), C.split(a)).docs));
+  eq.equal(L.get(m, ym, "s1", 2), "M11"); eq.equal(L.get(m, ym, "s2", 1), ""); eq.equal(L.get(m, ym, "s3", 5), "X"); eq.equal(L.get(m, "2027-02", "s1", 1), "M5"); eq.equal(m.people[0].name, "NEW");
+  eq.deepEqual(C.diff(C.split(m), C.split(L.clean(m))), []);
+});
