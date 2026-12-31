@@ -176,3 +176,16 @@ body:has(.two-row) .toast{bottom:calc(200px + env(safe-area-inset-bottom))}@medi
 .c[class*="mk-"] b.x{color:var(--ink)}
 .sheet .gap td,.sheet .gap th{height:14px}
 .sheet .tdy button{text-decoration:none;box-shadow:inset 0 -3px 0 var(--ink)}
+
+/* names added from another pool */
+.sheet .ex .nm span{font-style:italic}.sheet .add td,.sheet .add th{height:26px}.add .nm button{color:var(--muted);font-weight:400;font-size:12px;padding:2px 8px;min-height:26px}
+.c b.gone{color:var(--muted);opacity:.55;text-decoration:line-through;font-weight:400;font-size:10.5px}.c sup{font-size:9px;line-height:0;margin-left:1px;vertical-align:4px}
+.cov .why{background:color-mix(in srgb,var(--xc),var(--surface) 55%);font-weight:700}.dh button{position:relative}.dh i{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--bad)}
+.list.chk li{gap:8px}.chk li>button:first-child{flex:1}.chk .whyb{width:auto;flex:none;font-size:14px;text-decoration:underline;color:var(--muted);white-space:nowrap}
+.quick{margin-top:10px}.months small{display:block;font-weight:400;color:var(--muted)}
+.poolh{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);margin-top:8px;color:var(--muted);font-size:15px}
+.team .post{grid-column:2/-1;justify-self:start;font-size:13.5px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:2px 2px 8px}.team .none{display:block}
+.posts{display:flex;flex-wrap:wrap;gap:8px}.posts span{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:14.5px}
+[hidden]{display:none!important}
+.cov .nm{white-space:nowrap}.cov .nm small{font-size:11px}
+@media(max-width:560px){.wide>.acts .btn{flex:1 1 28%;padding:9px 6px;font-size:14px;gap:6px}}

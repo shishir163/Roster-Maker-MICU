@@ -5,7 +5,7 @@
   const { DUTY, MON, DOW } = L, CODES = ["M5", "K2", "M11"];
   const THEMES = [["blaze", "Blaze", "#0C0A0A,#FFC917,#B03824,#FFFFFF"], ["blaze-white", "Blaze White", "#FFFFFF,#FFC917,#B03824,#1C1817"], ["coffee", "Coffee", "#17100C,#7B4B2A,#D7A56B,#FFFFFF"], ["coffee-white", "Coffee White", "#FBF6F0,#7B4B2A,#D7A56B,#17100C"], ["graphite", "Graphite", "#0E0E10,#5B5F66,#B9BDC4,#FFFFFF"], ["graphite-white", "Graphite White", "#FFFFFF,#B9BDC4,#5B5F66,#0E0E10"]];
   const FONTS = [["poppins", "Poppins"], ["lato", "Lato"], ["roboto", "Roboto"]];
-  const P = { home: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", grid: "M3 5h18v15H3zM3 10h18M8 5v15M14 5v15M3 15h18", year: "M4 5h16v16H4zM4 10h16M8 2v5M16 2v5M8 14h3M14 14h2M8 17h3", inbox: "M4 4h16v16H4zM4 14h5l1.5 2.5h3L15 14h5", team: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-7 7-7s7 3 7 7M16 3.5a4 4 0 0 1 0 7M18 14.5c2.500 1 4 3.500 4 6.500", gear: "M4 7h10M18 7h2M4 17h2M10 17h10M16 4.500v5M8 14.500v5", undo: "M8 5L3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3", redo: "M16 5l5 5-5 5M21 10H10a6 6 0 0 0 0 12h3", left: "M15 5l-7 7 7 7", right: "M9 5l7 7-7 7", out: "M12 15V3M7 8l5-5 5 5M4 14v6h16v-6", wand: "M4 20L15 9M17 3v4M15 5h4M20 11v3M18.500 12.500h3M8 4v3M6.500 5.500h3", link: "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1", warn: "M12 3l10 18H2zM12 10v5M12 18v.5", ok: "M4 12l5 5L20 6", up: "M12 20V5M6 11l6-6 6 6", down: "M12 4v15M6 13l6 6 6-6", plus: "M12 5v14M5 12h14", more: "M5 12h.01M12 12h.01M19 12h.01", lock: "M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3", x: "M6 6l12 12M18 6L6 18" };
+  const P = { home: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", grid: "M3 5h18v15H3zM3 10h18M8 5v15M14 5v15M3 15h18", year: "M4 5h16v16H4zM4 10h16M8 2v5M16 2v5M8 14h3M14 14h2M8 17h3", inbox: "M4 4h16v16H4zM4 14h5l1.5 2.5h3L15 14h5", team: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-7 7-7s7 3 7 7M16 3.5a4 4 0 0 1 0 7M18 14.5c2.500 1 4 3.500 4 6.500", gear: "M4 7h10M18 7h2M4 17h2M10 17h10M16 4.500v5M8 14.500v5", undo: "M8 5L3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3", redo: "M16 5l5 5-5 5M21 10H10a6 6 0 0 0 0 12h3", left: "M15 5l-7 7 7 7", right: "M9 5l7 7-7 7", out: "M12 15V3M7 8l5-5 5 5M4 14v6h16v-6", link: "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1", warn: "M12 3l10 18H2zM12 10v5M12 18v.5", ok: "M4 12l5 5L20 6", up: "M12 20V5M6 11l6-6 6 6", down: "M12 4v15M6 13l6 6 6-6", plus: "M12 5v14M5 12h14", more: "M5 12h.01M12 12h.01M19 12h.01", lock: "M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3", x: "M6 6l12 12M18 6L6 18" };
   const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
   const btn = (act, txt, o = {}) => `<button class="btn ${o.c || ""}" data-act="${act}" ${o.d || ""}>${o.i ? ic(o.i) : ""}<span>${txt}</span></button>`;
   const icb = (act, i, lab, d = "") => `<button class="icb" data-act="${act}" aria-label="${lab}" title="${lab}" ${d}>${ic(i)}</button>`;
@@ -64,7 +64,7 @@
       return `<button class="gcard gl ${["c1", "c2", "c3"][i % 3]}" data-act="openGroup" data-v="${g.id}"><div><h2>${esc(g.name)} roster</h2><p>${plural(n, "doctor")}</p></div>${ring(pr[i])}
         <div class="gfoot"><span>${pr[i] === 0 ? "Not started" : bad ? ic("warn") + plural(bad, "thing") + " to fix" : pr[i] >= 100 ? ic("ok") + "Ready to send" : "No clashes so far"}</span><span class="go">Open ${ic("right")}</span></div></button>`;
     }).join("");
-    const on = S.groups.flatMap((g) => L.roll(S, tm, g.id).map((p) => ({ p, g, v: L.get(S, tm, p.id, td) }))).filter((x) => DUTY[x.v] && (night ? DUTY[x.v].night : DUTY[x.v].day));
+    const on = S.groups.flatMap((g) => L.everyone(S, tm).filter((p) => L.group(S, tm, p, td) === g.id).map((p) => ({ p, g, v: L.get(S, tm, p.id, td) }))).filter((x) => DUTY[x.v] && (night ? DUTY[x.v].night : DUTY[x.v].day));
     return `<section class="hero gl c3"><div>${monthNav()}<p>${all >= 100 ? "Every shift is covered." : all ? "of all shifts are covered so far." : "Nothing placed yet. Start with a roster below."}</p></div><div class="big">${all}<small>%</small></div><div class="bar"><i style="width:${all}%"></i></div></section>
       <section class="gcards">${cards}</section>
       <section class="tiles">
@@ -85,53 +85,55 @@
 
   // ---------- roster sheet ----------
   function sheetView() {
-    const ym = ui.ym, g = G(), N = L.daysIn(ym), people = L.roll(S, ym, g.id), q = L.need(S, ym, g), m = L.month(S, ym), isNow = ym === today(), td = now().getDate();
+    const ym = ui.ym, g = G(), N = L.daysIn(ym), people = L.lines(S, ym, g.id), q = L.need(S, ym, g), m = L.month(S, ym), isNow = ym === today(), td = now().getDate();
     const D = Array.from({ length: N }, (_, i) => i + 1), fri = (d) => L.dow(ym, d) === 5;
     const inR = (i, d) => ui.rng && i >= ui.rng.r1 && i <= ui.rng.r2 && d >= ui.rng.c1 && d <= ui.rng.c2;
     const cls = (d) => (fri(d) ? " fri" : "") + (isNow && d === td ? " tdy" : "");
-    const head = `<tr><th class="nm corner">${ui.mode ? '<button data-act="rngAll">Select all</button>' : `${MON[L.parse(ym).m].slice(0, 3).toUpperCase()}.${String(L.parse(ym).y).slice(2)}`}</th>${D.map((d) => `<th class="dh${cls(d)}"><button data-act="day" data-d="${d}" aria-label="${d} ${MON[L.parse(ym).m]}">${d}<small>${DOW[L.dow(ym, d)]}</small></button></th>`).join("")}<th class="t">M5</th><th class="t">K2</th><th class="t">M11</th><th class="t tot">Total</th></tr>`;
+    const head = `<tr><th class="nm corner">${ui.mode ? '<button data-act="rngAll">Select all</button>' : `${MON[L.parse(ym).m].slice(0, 3).toUpperCase()}.${String(L.parse(ym).y).slice(2)}`}</th>${D.map((d) => `<th class="dh${cls(d)}"><button data-act="day" data-d="${d}" aria-label="${d} ${MON[L.parse(ym).m]}">${d}<small>${DOW[L.dow(ym, d)]}</small>${m.why[d] ? "<i></i>" : ""}</button></th>`).join("")}<th class="t">M5</th><th class="t">K2</th><th class="t">M11</th><th class="t tot">Total</th></tr>`;
     const body = people.map((p, i) => {
-      const c = L.count(S, ym, p.id);
+      const c = L.count(S, ym, p.id), last = !people[i + 1] || people[i + 1].pool !== p.pool;
       const cells = D.map((d) => {
-        const v = L.get(S, ym, p.id, d), is = L.cellIssue(S, ym, p.id, d), rq = L.reqOn(S, ym, p.id, d), mk = L.flag(S, ym, "mark", p.id, d), lk = L.flag(S, ym, "lock", p.id, d), sel = ui.sel && ui.sel.pid === p.id && ui.sel.d === d;
-        return `<td class="c${cls(d)}${sel && !ui.mode ? " sel" : ""}${inR(i, d) ? " rs" : ""}${mk ? " mk-" + mk : ""}" data-act="cell" data-p="${p.id}" data-d="${d}" data-i="${i}"${is ? ` title="${esc(is.text)}"` : ""}>${v ? `<b class="${v === "X" ? "x" : "gl " + v.toLowerCase()}${is ? " is-" + is.sev : ""}">${v}</b>` : rq ? '<b class="rq">ask</b>' : ""}${lk ? '<i class="lk"></i>' : ""}</td>`;
+        const v = L.val(S, ym, p, d), full = L.get(S, ym, p.id, d), gone = !p.ex && !v && full, mt = L.mark(S, ym, p, d), is = v && L.cellIssue(S, ym, p.id, d), rq = L.reqOn(S, ym, p.id, d), mk = !p.ex && !gone && L.flag(S, ym, "mark", p.id, d), lk = v && L.flag(S, ym, "lock", p.id, d), sel = ui.sel && ui.sel.pid === p.id && ui.sel.ex === p.ex && ui.sel.d === d;
+        return `<td class="c${cls(d)}${sel && !ui.mode ? " sel" : ""}${inR(i, d) ? " rs" : ""}${mk ? " mk-" + mk : ""}" data-act="cell" data-p="${p.id}" data-x="${p.ex}" data-d="${d}" data-i="${i}"${gone ? ` title="${full} in ${esc(L.poolOf(S, L.where(S, ym, p, d)).name)}"` : is ? ` title="${esc(is.text)}"` : ""}>${v ? `<b class="${v === "X" ? "x" : "gl " + v.toLowerCase()}${is ? " is-" + is.sev : ""}">${v}${mt ? `<sup>${esc(mt)}</sup>` : ""}</b>` : gone ? `<b class="gone">${full}</b>` : rq && !p.ex ? '<b class="rq">ask</b>' : ""}${lk ? '<i class="lk"></i>' : ""}</td>`;
       }).join("");
-      return `<tr><th class="nm"><button data-act="${guest ? "none" : "editPerson"}" data-v="${p.id}"><span>${esc(p.name)}</span>${S.set.showId && p.emp ? `<small>${esc(p.emp)}</small>` : ""}</button></th>${cells}<td class="t">${c.M5}</td><td class="t">${c.K2}</td><td class="t">${c.M11}</td><td class="t tot">${c.total}</td></tr>${p.gap && i < people.length - 1 ? `<tr class="gap"><th class="nm"></th>${D.map((d) => `<td class="${cls(d)}"></td>`).join("")}<td colspan="4"></td></tr>` : ""}`;
+      const add = last && S.set.cross === "row" && !guest ? `<button data-act="addLine" data-v="${p.pool}">+ Add name</button>` : "";
+      return `<tr${p.ex ? ' class="ex"' : ""}><th class="nm"><button data-act="${guest ? "none" : p.ex ? "exLine" : "editPerson"}" data-v="${p.id}" data-i="${i}" data-x="${p.ex}"><span>${esc(p.name)}</span>${p.ex ? `<small>${esc(poolName(p.k, p.g))}</small>` : S.set.showId && p.emp ? `<small>${esc(p.emp)}</small>` : ""}</button></th>${cells}${p.ex ? '<td colspan="4"></td>' : `<td class="t">${c.M5}</td><td class="t">${c.K2}</td><td class="t">${c.M11}</td><td class="t tot">${c.total}</td>`}</tr>${p.gap || add ? `<tr class="gap${add ? " add" : ""}"><th class="nm">${add}</th>${D.map((d) => `<td class="${cls(d)}"></td>`).join("")}<td colspan="4"></td></tr>` : ""}`;
     }).join("");
-    const cv = (k, t) => `<tr class="cov"><th class="nm">${t} <small>needs ${q[k]}</small></th>${D.map((d) => { const n = L.cover(S, ym, g, d)[k]; return `<td class="${n === q[k] ? "ok" : n < q[k] ? "low" : "hi"}">${n}</td>`; }).join("")}<td colspan="4"></td></tr>`;
+    const cv = (k, t) => `<tr class="cov"><th class="nm">${t} <small>needs ${q[k]}</small></th>${D.map((d) => { const n = L.cover(S, ym, g, d)[k]; return `<td class="${n === q[k] ? "ok" : n < q[k] ? (n + L.cover(S, ym, g, d)[k === "m" ? "n" : "m"] && m.why[d] ? "why" : "low") : "hi"}"${n < q[k] && m.why[d] ? ` title="${esc(m.why[d])}"` : ""}>${n}</td>`; }).join("")}<td colspan="4"></td></tr>`;
     const is = L.issues(S, ym, g), placed = people.some((p) => m.cells[p.id]);
     const pal = ui.mode ? `<div class="pal two-row" role="toolbar" aria-label="Copy and paste"><div class="ptop"><span id="rinfo">${rngText()}</span>${btn("copyTable", "Copy with names")}</div>${[["copy", "Copy", "m5"], ["cut", "Cut", "k2"], ["pasteHere", "Paste", "m11"], ["rngClear", "Clear", "er"], ["selMode", "Done", "er"]].map(([a, t, c]) => `<button class="gl ${c}" data-act="${a}">${t}</button>`).join("")}</div>`
       : `<div class="pal" role="toolbar" aria-label="Duty to place">${["M5", "K2", "M11", "X"].map((k) => `<button class="gl ${k.toLowerCase()}" data-act="brush" data-v="${k}" aria-pressed="${ui.brush === k}">${k}</button>`).join("")}<button class="gl er" data-act="brush" data-v="-" aria-pressed="${ui.brush === "-"}">Erase</button><button class="gl er" data-act="selMode">Copy</button></div>`;
     return `${guest ? "" : `<div class="bar1">${monthNav()}${groupSeg()}</div>
-      <div class="acts">${btn("auto", "Auto draft", { i: "wand", c: "gl m5" })}${btn("export", "Excel, PDF", { i: "out", c: "gl m11" })}${btn("shareFill", "Send blank", { i: "link" })}${btn("sheetMore", "More", { i: "more" })}</div>`}
+      <div class="acts">${btn("export", "Excel, PDF", { i: "out", c: "gl m11" })}${btn("shareFill", "Send blank", { i: "link" })}${btn("sheetMore", "More", { i: "more" })}</div>`}
       <h1 class="stitle">${guest ? esc(L.title(S, ym, g)) : `<button data-act="editTitle" title="Change the title">${esc(L.title(S, ym, g))}</button>`}</h1>
       ${m.roll && !guest ? `<div class="note">This month keeps the names it was made with. ${btn("unfreeze", "Use the present doctors list")}</div>` : ""}
       ${people.length ? `<div class="scroll" id="scroll" tabindex="0" aria-label="Roster sheet"><table class="sheet"><thead>${head}</thead><tbody>${body}${cv("m", "Morning")}${cv("n", "Night")}</tbody></table></div>` : `<div class="card empty"><p>No doctors in this roster yet.</p>${btn("addPerson", "Add doctor", { i: "plus", c: "gl m5" })}</div>`}
       ${pal}<p class="hint">${ui.mode ? "Tap a box, then the last box of the block. Tap a name for its row, a date for its column." : ui.brush ? `Tap the boxes to ${ui.brush === "-" ? "empty them" : "place " + ui.brush}. Tap the button again to stop.` : "Choose a duty below, then tap the boxes. Or tap one box to pick its duty."}</p>
       ${guest ? "" : `<div class="two"><section class="card"><h3>Directions under the sheet</h3><textarea id="dir" data-in="dir" rows="5" placeholder="Written under the table in Excel, PDF and picture">${esc(m.dir[g.id] || "")}</textarea>${prevDir(g) ? btn("copyDir", "Copy from last month") : ""}</section>
-      <section class="card"><h3>To check <small>${is.length || "nothing"}</small></h3>${!placed ? '<p class="mute">Checks appear once duties are placed.</p>' : is.length ? `<ul class="list chk">${is.slice(0, 60).map((x) => `<li class="${x.sev}"><button data-act="goto" data-d="${x.d}" data-p="${x.pid || ""}"><b>${x.d}</b><span>${esc(x.text)}</span></button></li>`).join("")}</ul>` : `<p>${ic("ok")} Every shift is covered and everybody has rest.</p>`}</section></div>`}`;
+      <section class="card"><h3>To check <small>${is.length || "nothing"}</small></h3>${!placed ? '<p class="mute">Checks appear once duties are placed.</p>' : is.length ? `<ul class="list chk">${is.slice(0, 60).map((x) => `<li class="${x.sev}"><button data-act="goto" data-d="${x.d}" data-p="${x.pid || ""}"><b>${x.d}</b><span>${esc(x.text)}</span></button>${x.less ? `<button class="whyb" data-act="day" data-d="${x.d}">${x.why ? "Edit" : "Add reason"}</button>` : ""}</li>`).join("")}</ul>` : `<p>${ic("ok")} Every shift is covered and everybody has rest.</p>`}</section></div>`}`;
   }
   const prevDir = (g) => { const d = L.month(S, L.shift(ui.ym, -1)).dir[g.id]; return !L.month(S, ui.ym).dir[g.id] && d; };
 
-  function place(pid, d, v) {
-    change(() => {
-      L.put(S, ui.ym, "cells", pid, d, v);
-      if (!v) L.put(S, ui.ym, "lock", pid, d, 0);
-    });
+  const poolName = (k, gid) => { const x = L.poolOf(S, k), g = S.groups.find((y) => y.id === gid); return x ? x.name : g ? g.name : ""; };
+  // r = a line of the sheet: { id, ex }
+  function place(r, d, v) {
+    const p = L.homeOf(S, ui.ym, r.id), was = L.get(S, ui.ym, r.id, d), w = p && L.where(S, ui.ym, p, d), moved = v && DUTY[was] && S.set.cross === "row" && w !== r.ex;
+    change(() => L.setVal(S, ui.ym, r, d, v), moved ? `Moved here from ${w ? poolName(w) : "the usual line"}` : "");
   }
-  function tapCell(pid, d) {
-    const was = L.get(S, ui.ym, pid, d), base = guest && guest.base[pid] && guest.base[pid][d];
-    ui.sel = { pid, d };
-    if (base) { render(); return toast("This one was already placed. Leave it as it is."); }
-    if (!ui.brush) { render(); return openModal("cell", { pid, d }); }
-    if (L.flag(S, ui.ym, "lock", pid, d) && !guest) { render(); toast("This duty is locked"); return openModal("cell", { pid, d }); }
+  const base = (pid, d) => guest && (guest.base[pid] || {})[d];
+  function tapCell(r, d) {
+    const was = L.val(S, ui.ym, r, d), a = { pid: r.id, ex: r.ex, d };
+    ui.sel = a;
+    if (base(r.id, d)) { render(); return toast("This one was already placed. Leave it as it is."); }
+    if (!ui.brush) { render(); return openModal("cell", a); }
+    if (L.flag(S, ui.ym, "lock", r.id, d) && !guest) { render(); toast("This duty is locked"); return openModal("cell", a); }
     const v = ui.brush === "-" || was === ui.brush ? "" : ui.brush;
-    if (v !== was) place(pid, d, v); else render();
-    const q = DUTY[v] && L.reqOn(S, ui.ym, pid, d); if (q) toast(`${person(pid).name} asked to be off on ${d} ${MON[L.parse(ui.ym).m]}`, true);
+    if (v !== was) place(r, d, v); else render();
+    const q = DUTY[v] && L.reqOn(S, ui.ym, r.id, d); if (q) toast(`${person(r.id).name} asked to be off on ${d} ${MON[L.parse(ui.ym).m]}`, true);
   }
 
   // ---------- choosing a block, copy, cut, paste ----------
-  const rows = () => L.roll(S, ui.ym, G().id);
+  const rows = () => L.lines(S, ui.ym, G().id);
   const box = (a, b) => ({ r1: Math.min(a[0], b[0]), r2: Math.max(a[0], b[0]), c1: Math.min(a[1], b[1]), c2: Math.max(a[1], b[1]), a, b });
   function rngText() {
     const g = ui.rng; if (!g) return clip ? "Copied. Tap where to paste." : "Tap a box, name or date";
@@ -150,14 +152,14 @@
   // The block to work on: the chosen one, or the single box last used.
   function target() {
     if (ui.rng) return ui.rng;
-    const i = ui.sel ? rows().findIndex((p) => p.id === ui.sel.pid) : -1; return i < 0 ? null : box([i, ui.sel.d], [i, ui.sel.d]);
+    const i = ui.sel ? rows().findIndex((p) => p.id === ui.sel.pid && p.ex === ui.sel.ex) : -1; return i < 0 ? null : box([i, ui.sel.d], [i, ui.sel.d]);
   }
   const fixed = (pid, d) => (guest ? !!(guest.base[pid] || {})[d] : !!L.flag(S, ui.ym, "lock", pid, d));
   function grab() {
     const g = target(); if (!g) { toast("Choose the boxes first"); return null; }
     const a = rows(), cells = [], out = [];
     for (let i = g.r1; i <= g.r2; i++) {
-      const r = []; for (let d = g.c1; d <= g.c2; d++) r.push(L.get(S, ui.ym, a[i].id, d)); cells.push(r); out.push(r.join("\t"));
+      const r = []; for (let d = g.c1; d <= g.c2; d++) r.push(L.val(S, ui.ym, a[i], d)); cells.push(r); out.push(r.join("\t"));
       if (a[i].gap && i < g.r2) out.push(r.map(() => "").join("\t")); // the blank line of the sheet, so rows match in Excel
     }
     clip = { cells, text: out.join("\n") }; ui.open = "";
@@ -174,8 +176,8 @@
   let quiet = false;
   function wipe(g, v) {
     const a = rows(); let skip = 0, n = 0; const todo = [];
-    for (let i = g.r1; i <= g.r2; i++) for (let d = g.c1; d <= g.c2; d++) { const w = L.get(S, ui.ym, a[i].id, d); if (w === v) continue; if (fixed(a[i].id, d)) skip++; else { todo.push([a[i].id, d]); n++; } }
-    if (n) change(() => { for (const [p, d] of todo) L.put(S, ui.ym, "cells", p, d, v); });
+    for (let i = g.r1; i <= g.r2; i++) for (let d = g.c1; d <= g.c2; d++) { const w = L.val(S, ui.ym, a[i], d); if (w === v) continue; if (fixed(a[i].id, d)) skip++; else { todo.push([a[i], d]); n++; } }
+    if (n) change(() => { for (const [r, d] of todo) L.setVal(S, ui.ym, r, d, v); });
     return { n, skip };
   }
   const locked = (k) => (k ? ` ${plural(k, "locked box").replace("boxs", "boxes")} left as ${k === 1 ? "it was" : "they were"}.` : "");
@@ -184,7 +186,7 @@
     const a = rows(), N = L.daysIn(ui.ym), own = clip && text === clip.text, o = own ? { cells: clip.cells } : L.readBlock(text, a, N);
     if (!o) return toast("There are no duties (M5, K2, M11, X) in what was copied");
     const put = []; let lost = 0, done = null;
-    if (o.named) put.push(...o.named);
+    if (o.named) put.push(...o.named.map(([i, d, v]) => [a[i], d, v]));
     else {
       const g = target(); if (!g) return toast("Tap the box where the paste should start, then press Paste");
       const H = o.cells.length, W = o.cells[0].length, gh = g.r2 - g.r1 + 1, gw = g.c2 - g.c1 + 1;
@@ -194,29 +196,27 @@
         const r = o.cells[k % H];
         // The blank line of an Excel sheet falls on the blank line of this one.
         if (!own && H > 1 && i > g.r1 && i !== passed && a[i - 1] && a[i - 1].gap && r.every((v) => !v)) { passed = i; continue; }
-        for (let c = 0; c < W * rx; c++) { const d = g.c1 + c, v = r[c % W]; if (a[i] && d <= N) put.push([a[i].id, d, v]); else if (v) lost++; }
+        for (let c = 0; c < W * rx; c++) { const d = g.c1 + c, v = r[c % W]; if (a[i] && d <= N) put.push([a[i], d, v]); else if (v) lost++; }
         if (a[i]) last = i; i++;
       }
       done = box([g.r1, g.c1], [last, Math.min(N, g.c1 + W * rx - 1)]);
     }
-    let skip = 0; const todo = put.filter(([p, d, v]) => { if (L.get(S, ui.ym, p, d) === v) return false; if (fixed(p, d)) { skip++; return false; } return true; });
+    let skip = 0; const todo = put.filter(([r, d, v]) => { if (L.val(S, ui.ym, r, d) === v) return false; if (fixed(r.id, d)) { skip++; return false; } return true; });
     ui.open = ""; if (done && ui.mode) ui.rng = done;
-    if (todo.length) change(() => { for (const [p, d, v] of todo) L.put(S, ui.ym, "cells", p, d, v); }); else render();
+    if (todo.length) change(() => { for (const [r, d, v] of todo) L.setVal(S, ui.ym, r, d, v); }); else render();
     toast((todo.length ? "Pasted." : "Nothing changed.") + locked(skip) + (lost ? ` ${plural(lost, "duty").replace("dutys", "duties")} did not fit in the sheet.` : "") + (o.unknown && o.unknown.length ? ` Not in this roster: ${o.unknown.slice(0, 4).join(", ")}.` : ""), !!todo.length);
   }
   // The chosen rows and days with names, dates and totals, coloured like the Excel sheet.
   function tableOut() {
-    const a = rows(), N = L.daysIn(ui.ym), g = ui.rng || box([0, 1], [a.length - 1, N]), ids = S.set.showId && a.some((p) => p.emp), full = g.c1 === 1 && g.c2 === N, D = []; for (let d = g.c1; d <= g.c2; d++) D.push(d);
-    const T = [], fri = (d) => L.dow(ui.ym, d) === 5, red = "background:#FF2A1B;", M = { blue: "#A9D6E5", green: "#2BF52B", pink: "#DDA6A6", yellow: "#FFE14D" };
-    const pre = (x, y) => [[x, ""], ...(ids ? [[y, ""]] : [])], tail = (v) => (full ? v.map((x) => [x, ""]) : []);
-    T.push([...pre(MON[L.parse(ui.ym).m].slice(0, 3).toUpperCase() + "." + String(L.parse(ui.ym).y).slice(2), "ID"), ...D.map((d) => [d, fri(d) ? red : ""]), ...tail(["M5", "K2", "M11", "TOTAL"])]);
-    T.push([...pre("", ""), ...D.map((d) => [DOW[L.dow(ui.ym, d)], fri(d) ? red : ""]), ...tail(["", "", "", ""])]);
-    for (let i = g.r1; i <= g.r2; i++) {
-      const p = a[i], c = L.count(S, ui.ym, p.id);
-      T.push([...pre(p.name, p.emp), ...D.map((d) => { const v = L.get(S, ui.ym, p.id, d), k = L.flag(S, ui.ym, "mark", p.id, d) || (v === "X" ? "blue" : ""); return [v, fri(d) && (!k || v === "X") ? red : k ? `background:${M[k]};` : ""]; }), ...tail([c.M5, c.K2, c.M11, c.total])]);
-      if (p.gap && i < g.r2) T.push([...pre("", ""), ...D.map((d) => ["", fri(d) ? red : ""]), ...tail(["", "", "", ""])]);
+    const a = rows(), N = L.daysIn(ui.ym), g = ui.rng || box([0, 1], [a.length - 1, N]), k = X.model(S, ui.ym, G()), full = g.c1 === 1 && g.c2 === N, D = k.days.slice(g.c1 - 1, g.c2), T = [];
+    const pre = (x, y) => [[x], ...(k.showId ? [[y]] : [])], tail = (v) => (full ? v.map((x) => [x]) : []), none = ["", "", "", ""], F = (d) => (d.fri ? X.FRI : "");
+    T.push([...pre(k.corner, "ID"), ...D.map((d) => [d.d, F(d)]), ...tail(["M5", "K2", "M11", "TOTAL"])], [...pre("", ""), ...D.map((d) => [d.w, F(d)]), ...tail(none)]);
+    let i = -1;
+    for (const r of k.rows) {
+      if (r) i++; if (i < g.r1 || i > g.r2 || (!r && i === g.r2)) continue;
+      T.push(r ? [...pre(r.name, r.emp), ...r.cells.slice(g.c1 - 1, g.c2).map((c) => [c.t, c.bg]), ...tail(r.ex ? none : [r.c.M5, r.c.K2, r.c.M11, r.c.total])] : [...pre("", ""), ...D.map((d) => ["", F(d)]), ...tail(none)]);
     }
-    return { text: T.map((r) => r.map((c) => c[0]).join("\t")).join("\n"), html: `<table style="border-collapse:collapse">${T.map((r) => `<tr>${r.map(([v, s], j) => `<td style="border:1px solid #000;text-align:center;font-weight:bold;${s}${ids && j === 1 ? "mso-number-format:'\\@';" : ""}">${esc(v)}</td>`).join("")}</tr>`).join("")}</table>` };
+    return { text: T.map((r) => r.map((c) => c[0]).join("\t")).join("\n"), html: `<table style="border-collapse:collapse;font-family:Lato">${T.map((r) => `<tr>${r.map(([v, s], j) => `<td style="border:1px solid #${X.LINE};text-align:center;font-family:Lato;font-weight:bold;${s ? `background:#${s};` : ""}${k.showId && j === 1 ? "mso-number-format:'\\@';" : ""}">${esc(v)}</td>`).join("")}</tr>`).join("")}</table>` };
   }
   // Laptop: drag over boxes to choose them.
   let drag = null, dragged = false;
@@ -239,7 +239,7 @@
 
   // ---------- year ----------
   function yearView() {
-    const y = L.parse(ui.ym).y, g = G(), people = S.people.filter((p) => p.g === g.id), who = people.find((p) => p.id === ui.who);
+    const y = L.parse(ui.ym).y, g = G(), people = L.order(S, S.people, g.id), who = people.find((p) => p.id === ui.who);
     const minis = MON.map((name, i) => {
       const ym = L.ymOf(y, i), N = L.daysIn(ym), used = L.roll(S, ym, g.id).some((p) => L.month(S, ym).cells[p.id]), q = L.need(S, ym, g), pr = used ? L.progress(S, ym, g) : 0;
       let c = "<i></i>".repeat(L.dow(ym, 1));
@@ -270,12 +270,17 @@
 
   // ---------- doctors ----------
   function teamView() {
-    return `<section class="hero gl c1"><div><h1>Doctors</h1><p>Change names, IDs and serial any time. Past months keep the names they were made with.</p></div></section>
-      ${S.groups.map((g) => { const a = S.people.filter((p) => p.g === g.id); return `<section class="card"><div class="ch"><h3>${esc(g.name)} <small>${a.length}</small></h3>${btn("addPerson", "Add doctor", { i: "plus", c: "gl m5", d: `data-g="${g.id}"` })}</div>
-        <ol class="team">${a.map((p, i) => `<li><span class="no">${i + 1}</span><input data-in="name" data-p="${p.id}" id="n-${p.id}" value="${esc(p.name)}" aria-label="Name" maxlength="60"><input class="emp" data-in="emp" data-p="${p.id}" id="e-${p.id}" value="${esc(p.emp)}" placeholder="ID" aria-label="ID" maxlength="30"><span class="mv">${icb("move", "up", "Move up", `data-p="${p.id}" data-v="-1" ${i ? "" : "disabled"}`)}${icb("move", "down", "Move down", `data-p="${p.id}" data-v="1" ${i < a.length - 1 ? "" : "disabled"}`)}${icb("editPerson", "more", "More for " + esc(p.name), `data-v="${p.id}"`)}</span></li>${p.gap ? '<li class="gapline">blank line</li>' : ""}`).join("")}</ol>
+    return `<section class="hero gl c1"><div><h1>Doctors</h1><p>Change names, IDs, posts and serial any time. Past months keep the names they were made with.</p></div></section>
+      ${postCount()}
+      ${S.groups.map((g) => { const a = L.order(S, S.people, g.id); return `<section class="card"><div class="ch"><h3>${esc(g.name)} <small>${a.length}</small></h3>${btn("addPerson", "Add doctor", { i: "plus", c: "gl m5", d: `data-g="${g.id}"` })}</div>
+        ${g.pools.map((k) => `<div class="poolh"><b>${esc(k.name)}</b>${icb("editPool", "more", "Edit " + esc(k.name), `data-v="${k.id}"`)}</div><ol class="team">${a.filter((p) => p.k === k.id).map((p) => { const i = a.indexOf(p); return `<li><span class="no">${i + 1}</span><input data-in="name" data-p="${p.id}" id="n-${p.id}" value="${esc(p.name)}" aria-label="Name" maxlength="60"><input class="emp" data-in="emp" data-p="${p.id}" id="e-${p.id}" value="${esc(p.emp)}" placeholder="ID" aria-label="ID" maxlength="30"><span class="mv">${icb("move", "up", "Move up", `data-p="${p.id}" data-v="-1" ${i ? "" : "disabled"}`)}${icb("move", "down", "Move down", `data-p="${p.id}" data-v="1" ${i < a.length - 1 ? "" : "disabled"}`)}${icb("editPerson", "more", "More for " + esc(p.name), `data-v="${p.id}"`)}</span><button class="post" data-act="editPerson" data-v="${p.id}">${p.post ? esc(p.post) : "Set post"}</button></li>`; }).join("") || '<li class="mute none">Nobody here yet</li>'}</ol>`).join("")}
         <button class="need" data-act="editGroup" data-v="${g.id}">Each day: <b>${g.m}</b> morning, <b>${g.n}</b> night <u>Change</u></button></section>`; }).join("")}
       ${btn("addGroup", "Add another roster", { i: "plus" })}`;
   }
+  const POSTS = ["Associate Consultant", "Senior Specialist", "Specialist", "Registrar", "CA", "SMO", "RMO"];
+  const postsIn = () => [...new Set([...POSTS, ...S.people.map((p) => p.post).filter(Boolean)])];
+  function postCount() { const c = postsIn().map((t) => [t, S.people.filter((p) => p.post === t).length]).filter((x) => x[1]); return c.length ? `<p class="posts">${c.map(([t, n]) => `<span><b>${n}</b> ${esc(t)}</span>`).join("")}</p>` : ""; }
+  const poolOpts = (on) => S.groups.map((g) => `<optgroup label="${esc(g.name)}">${g.pools.map((k) => `<option value="${k.id}" ${k.id === on ? "selected" : ""}>${esc(k.name)}</option>`).join("")}</optgroup>`).join("");
   const editPeople = (fn, msg, upto) => change(() => { L.freeze(S, upto || today()); fn(); }, msg);
 
   // ---------- windows ----------
@@ -283,18 +288,18 @@
   const val = (id) => $("#" + id).value.trim();
   const dayGrid = (ym, on) => `<div class="cal pick">${"SMTWTFS".split("").map((x, j) => `<u${j === 5 ? ' class="f"' : ""}>${x}</u>`).join("")}${"<i></i>".repeat(L.dow(ym, 1))}${Array.from({ length: L.daysIn(ym) }, (_, i) => `<button data-act="pick" data-d="${i + 1}" aria-pressed="${on.has(i + 1)}">${i + 1}</button>`).join("")}</div>`;
   const W = {
-    cell({ pid, d }) {
-      const v = L.get(S, ui.ym, pid, d), p = person(pid), is = L.cellIssue(S, ui.ym, pid, d), r = L.reqOn(S, ui.ym, pid, d), lk = L.flag(S, ui.ym, "lock", pid, d), mk = L.flag(S, ui.ym, "mark", pid, d), dis = lk && !guest ? "disabled" : "";
+    cell({ pid, d, ex }) {
+      const v = L.get(S, ui.ym, pid, d), p = L.homeOf(S, ui.ym, pid) || person(pid), w = L.where(S, ui.ym, p, d) || (!DUTY[v] && ex) || "", is = L.cellIssue(S, ui.ym, pid, d), r = L.reqOn(S, ui.ym, pid, d), lk = L.flag(S, ui.ym, "lock", pid, d), mk = L.flag(S, ui.ym, "mark", pid, d), dis = lk && !guest ? "disabled" : "";
       return [`${p.name}`, `<p class="sub">${DOW[L.dow(ui.ym, d)]}, ${d} ${L.label(ui.ym)}</p>${r ? `<p class="note">Asked to be off${r.note ? ": " + esc(r.note) : ""}</p>` : ""}${is ? `<p class="note bad">${esc(is.text)}</p>` : ""}
         <div class="picks">${CODES.map((k) => `<button class="gl ${k.toLowerCase()}" ${dis} data-act="set" data-v="${k}" aria-pressed="${v === k}"><b>${k}</b><small>${DUTY[k].name}<br>${DUTY[k].time}</small></button>`).join("")}<button class="gl x" ${dis} data-act="set" data-v="X" aria-pressed="${v === "X"}"><b>X</b><small>Asked for a gap</small></button><button class="gl er" ${dis} data-act="set" data-v=""><b>Empty</b><small>No duty</small></button></div>
+        ${guest ? "" : `<label class="field"><span>Works this duty in</span><select id="wk" data-in="work" ${DUTY[v] && !lk ? "" : "disabled"}><option value="">${esc(poolName(p.k, p.g))} (usual)</option>${S.groups.map((g) => g.pools.filter((k) => k.id !== p.k).map((k) => `<option value="${k.id}" ${k.id === w ? "selected" : ""}>${esc(k.name)} (${esc(k.mark)})</option>`).join("")).join("")}</select></label>`}
         ${guest ? "" : `<div class="acts"><span class="sw" role="group" aria-label="Box colour">${["", "blue", "green", "pink", "yellow"].map((c) => `<button class="mk-${c || "none"}" data-act="mark" data-v="${c}" aria-label="${c || "No"} colour" aria-pressed="${mk === c}"></button>`).join("")}</span>${v ? btn("lock", lk ? "Unlock" : "Lock", { i: "lock" }) : ""}</div>`}`];
     },
     day({ d }) {
-      const g2 = S.groups.map((g) => { const c = L.cover(S, ui.ym, g, d), q = L.need(S, ui.ym, g), a = L.roll(S, ui.ym, g.id).map((p) => [p, L.get(S, ui.ym, p.id, d)]).filter((x) => x[1]); return `<h4>${esc(g.name)} <small>morning ${c.m} of ${q.m}, night ${c.n} of ${q.n}</small></h4><ul class="list">${a.map(([p, v]) => `<li>${v === "X" ? '<b class="chip x">X</b>' : chip(v)}<span>${esc(p.name)}</span></li>`).join("") || '<li class="mute">Nobody placed</li>'}</ul>`; }).join("");
-      return [`${d} ${L.label(ui.ym)}`, `<p class="sub">${DOW[L.dow(ui.ym, d)]}</p>${g2}`];
+      const g2 = S.groups.map((g) => { const c = L.cover(S, ui.ym, g, d), q = L.need(S, ui.ym, g), a = L.everyone(S, ui.ym).filter((p) => L.group(S, ui.ym, p, d) === g.id).map((p) => [p, L.get(S, ui.ym, p.id, d)]).filter((x) => x[1]); return `<h4>${esc(g.name)} <small>morning ${c.m} of ${q.m}, night ${c.n} of ${q.n}</small></h4><ul class="list">${a.map(([p, v]) => `<li>${v === "X" ? '<b class="chip x">X</b>' : chip(v)}<span>${esc(p.name)}</span></li>`).join("") || '<li class="mute">Nobody placed</li>'}</ul>`; }).join("");
+      return [`${d} ${L.label(ui.ym)}`, `<p class="sub">${DOW[L.dow(ui.ym, d)]}</p>${g2}${guest ? "" : `<h4>Fewer people this day? Write why</h4><input id="why" value="${esc(L.month(S, ui.ym).why[d] || "")}" maxlength="120" placeholder="Picnic, conference"><div class="acts quick">${["Picnic", "Conference"].map((t) => btn("whyFill", t, { d: `data-v="${t}"` })).join("")}${btn("saveWhy", "Save reason", { c: "gl m5" })}</div>`}`];
     },
     pickMonth: () => [String(L.parse(ui.ym).y), `<div class="mnav">${icb("mon", "left", "Previous year", 'data-v="-12"')}<span class="mname">${L.parse(ui.ym).y}</span>${icb("mon", "right", "Next year", 'data-v="12"')}</div><div class="months">${MON.map((m, i) => { const ym = L.ymOf(L.parse(ui.ym).y, i); return `<button class="btn ${ym === ui.ym ? "gl m5" : ""}" data-act="setMonth" data-v="${ym}">${m}</button>`; }).join("")}</div>`],
-    auto: () => ["Auto draft", `<p class="sub">Fills only the empty boxes of the ${esc(G().name)} roster for ${L.label(ui.ym)}. Placed duties and X stay as they are, duties are shared equally, and nobody works straight after a night or M11.</p><div class="stack">${[["12", "12 hour duties", "M5 and K2, M11 only if needed"], ["fri", "M11 on Fridays", "M5 and K2 on the other days"], ["mix", "Mixed", "Mostly 12 hour, some M11"], ["24", "Mostly M11", "Fewer duty days, longer gaps"]].map(([v, t, s]) => `<button class="opt" data-act="runAuto" data-v="${v}"><b>${t}</b><small>${s}</small></button>`).join("")}</div>`],
     export: () => {
       const one = ui.exp === "one", nid = S.people.filter((p) => !p.emp).length;
       return ["Excel, PDF, picture", `<p class="sub">${L.label(ui.ym)}</p><div class="seg">${[["one", esc(G().name) + " only"], ["all", "All rosters"]].map(([v, t]) => `<button data-act="expScope" data-v="${v}" aria-selected="${(one ? "one" : "all") === v}">${t}</button>`).join("")}</div>
@@ -304,16 +309,19 @@
     link: ({ url, title, text }) => [title, `<p class="sub">${text}</p><textarea id="lnk" rows="4" readonly>${esc(url)}</textarea><div class="acts">${btn("copyLink", "Copy link", { i: "link", c: "gl m5" })}${navigator.share ? btn("shareLink", "Share", { i: "out", c: "gl m11" }) : ""}</div>`],
     paste: () => ["Paste a reply link", `<p class="sub">Copy the link you were sent and paste it here.</p>${F("pst", "Link", "", { area: 1 })}${btn("readPaste", "Open it", { c: "gl m5" })}`],
     take: ({ o, a, b }) => o.t === "req" ? ["New request", `<p><b>${esc(a)}</b> for ${L.label(o.ym)}</p><p>Days off: <b>${o.days.join(", ") || "none"}</b></p>${o.note ? `<p class="note">${esc(o.note)}</p>` : ""}<div class="acts">${btn("takeIt", "Add request", { c: "gl m5" })}${btn("close", "Not now")}</div>`]
-      : ["Duties received", `<p>${plural(a, "duty box").replace("boxs", "boxes")} for the ${esc((S.groups.find((g) => g.id === o.g) || {}).name)} roster, ${L.label(o.ym)}.</p>${b ? `<p class="note bad">${b} of them replace something you already placed.</p>` : ""}<p class="mute">They will be locked, so the auto draft keeps them.</p><div class="acts">${btn("takeIt", "Place them", { c: "gl m5" })}${btn("close", "Not now")}</div>`],
+      : ["Duties received", `<p>${plural(a, "duty box").replace("boxs", "boxes")} for the ${esc((S.groups.find((g) => g.id === o.g) || {}).name)} roster, ${L.label(o.ym)}.</p>${b ? `<p class="note bad">${b} of them replace something you already placed.</p>` : ""}<p class="mute">They will be locked, so they cannot be changed by mistake.</p><div class="acts">${btn("takeIt", "Place them", { c: "gl m5" })}${btn("close", "Not now")}</div>`],
     req: ({ pid, days, ym }) => ["Write a request", `<label class="field"><span>Doctor</span><select id="rp"><option value="">General note</option>${S.groups.map((g) => `<optgroup label="${esc(g.name)}">${S.people.filter((p) => p.g === g.id).map((p) => `<option value="${p.id}" ${p.id === pid ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</optgroup>`).join("")}</select></label><p class="sub">Days off in ${L.label(ym)}</p>${dayGrid(ym, days)}${F("rn", "Note", ui.draftNote || "", { area: 1 })}${btn("saveReq", "Save request", { c: "gl m5" })}`],
-    person: ({ p, isNew }) => [isNew ? "Add doctor" : "Edit doctor", `${F("pn", "Name", p.name, { x: 'maxlength="60"' })}${F("pe", "ID", p.emp, { x: 'maxlength="30"' })}<label class="field"><span>Roster</span><select id="pg">${S.groups.map((g) => `<option value="${g.id}" ${g.id === p.g ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select></label><label class="check"><input type="checkbox" id="pb" ${p.gap ? "checked" : ""}> Leave a blank line after this name</label><div class="acts">${btn("savePerson", "Save", { c: "gl m5" })}${isNew ? "" : btn("delPerson", "Delete doctor", { c: "danger" })}</div>`],
+    person: ({ p, isNew }) => [isNew ? "Add doctor" : "Edit doctor", `${F("pn", "Name", p.name, { x: 'maxlength="60"' })}${F("pe", "ID", p.emp, { x: 'maxlength="30"' })}<label class="field"><span>Post</span><select id="po" data-in="post"><option value="">Not set</option>${postsIn().map((t) => `<option ${t === p.post ? "selected" : ""}>${esc(t)}</option>`).join("")}<option value="+">Another post</option></select></label><label class="field" id="pxl" hidden><span>Name of the post</span><input id="px" maxlength="40"></label><label class="field"><span>Place on the roster</span><select id="pg">${poolOpts(p.k)}</select></label><div class="acts">${btn("savePerson", "Save", { c: "gl m5" })}${isNew ? "" : btn("delPerson", "Delete doctor", { c: "danger" })}</div>`],
     del: ({ p }) => { const a = Object.keys(S.months).filter((ym) => ym >= today() && S.months[ym].cells[p.id]).sort(); return [`Delete ${p.name}?`, `<p class="sub">Past months stay as they are.</p><div class="stack"><button class="opt" data-act="delNow" data-v="all"><b>Remove now</b><small>${a.length ? "Also clears duties in " + a.map(L.label).join(", ") : "Not on any present or coming roster"}</small></button>${a.length ? `<button class="opt" data-act="delNow" data-v="keep"><b>Keep in ${L.label(a[a.length - 1])} and before</b><small>Leaves from ${L.label(L.shift(a[a.length - 1], 1))}</small></button>` : ""}${btn("close", "Cancel")}</div>`]; },
-    group: ({ g, isNew }) => { const q = isNew ? g : L.need(S, ui.ym, g); return [isNew ? "Add roster" : `${g.name} roster`, `${F("gn", "Name", g.name)}${F("gt", "Sheet title", g.title)}<div class="pair">${F("gm", "Morning, each day", q.m, { type: "number", x: 'min="0" max="50" inputmode="numeric"' })}${F("gk", "Night, each day", q.n, { type: "number", x: 'min="0" max="50" inputmode="numeric"' })}</div>${isNew ? "" : `<label class="check"><input type="checkbox" id="go"> Use these numbers only for ${L.label(ui.ym)}</label>`}<p class="mute">M11 counts in both morning and night.</p><div class="acts">${btn("saveGroup", "Save", { c: "gl m5" })}${isNew || S.groups.length < 2 ? "" : btn("delGroup", "Delete roster", { c: "danger" })}</div>`]; },
+    group: ({ g, isNew }) => { const q = isNew ? g : L.need(S, ui.ym, g); return [isNew ? "Add roster" : `${g.name} roster`, `${F("gn", "Name", g.name)}${F("gt", "Sheet title", g.title)}<div class="pair">${F("gm", "Morning, each day", q.m, { type: "number", x: 'min="0" max="50" inputmode="numeric"' })}${F("gk", "Night, each day", q.n, { type: "number", x: 'min="0" max="50" inputmode="numeric"' })}</div>${isNew ? "" : `<label class="check"><input type="checkbox" id="go"> Use these numbers only for ${L.label(ui.ym)}</label>`}<p class="mute">M11 counts in both morning and night.</p>${isNew ? "" : btn("addPool", "Add a part to this sheet", { i: "plus" })}<div class="acts">${btn("saveGroup", "Save", { c: "gl m5" })}${isNew || S.groups.length < 2 ? "" : btn("delGroup", "Delete roster", { c: "danger" })}</div>`]; },
+    pool: ({ k, g, isNew }) => [isNew ? "Add a part" : k.name, `<p class="sub">A part of the ${esc(g.name)} sheet, with a blank line before the next one.</p>${F("kn", "Name", k.name, { x: 'maxlength="40"' })}${F("km", "Letter beside a duty", k.mark, { x: 'maxlength="4"' })}<div class="acts">${btn("savePool", "Save", { c: "gl m5" })}${isNew || g.pools.length < 2 ? "" : btn("delPool", "Delete part", { c: "danger" })}</div>`],
+    addLine: ({ k }) => { const x = L.poolOf(S, k), on = new Set(rows().filter((r) => r.pool === k).map((r) => r.id)); return [`Add a name under ${x.name}`, `<p class="sub">For a doctor who works some duties here this month. The duty you place on the new line leaves the usual line, and the total stays the same.</p>${S.groups.map((g) => { const a = L.roll(S, ui.ym, g.id).filter((p) => !on.has(p.id)); return a.length ? `<h4>${esc(g.name)}</h4><div class="months">${a.map((p) => `<button class="btn" data-act="lineFor" data-v="${p.id}"><span>${esc(p.name)}${p.post ? `<small>${esc(p.post)}</small>` : ""}</span></button>`).join("")}</div>` : ""; }).join("")}`]; },
+    exLine: ({ pid, ex }) => [person(pid).name, `<p class="sub">Added under ${esc(poolName(ex))} for ${L.label(ui.ym)}.</p><div class="stack"><button class="opt" data-act="dropLine" data-v="back"><b>Remove this line</b><small>Its duties go back to the usual line</small></button><button class="opt" data-act="dropLine" data-v="del"><b>Remove this line and its duties</b><small></small></button>${btn("close", "Cancel")}</div>`],
     title: () => ["Sheet title", `${F("st", "Title for " + L.label(ui.ym), L.title(S, ui.ym, G()))}<div class="acts">${btn("saveTitle", "Save", { c: "gl m5" })}${L.month(S, ui.ym).title[G().id] ? btn("resetTitle", "Use the usual title") : ""}</div>`],
-    more: () => [`${G().name}, ${L.label(ui.ym)}`, `<div class="stack">${[["lockAll", "Lock everything placed", "Auto draft and clearing will not touch it"], ["unlockAll", "Unlock everything", ""], ["clearOpen", "Clear duties that are not locked", "X stays"], ["clearAll", "Clear the whole sheet", "Locked duties and X too"], ["needMonth", "People needed each day", "For this month or every month"], ["paste", "Paste a reply link", "Duties or a request sent to you"]].map(([a, t, s]) => `<button class="opt" data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join("")}</div>`],
+    more: () => [`${G().name}, ${L.label(ui.ym)}`, `<div class="stack">${[["lockAll", "Lock everything placed", "Tapping, pasting and clearing will not change it"], ["unlockAll", "Unlock everything", ""], ["clearOpen", "Clear duties that are not locked", "X stays"], ["clearAll", "Clear the whole sheet", "Locked duties and X too"], ["needMonth", "People needed each day", "For this month or every month"], ["cross", S.set.cross === "row" ? "Show other posts as a letter" : "Show other posts on an added line", S.set.cross === "row" ? "M11 (S), M5 (M) beside the duty, no added lines" : "The name is added under the other group"], ["paste", "Paste a reply link", "Duties or a request sent to you"]].map(([a, t, s]) => `<button class="opt" data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join("")}</div>`],
     settings: () => ["Settings", `<h4>Theme</h4><div class="themes">${THEMES.map(([k, t, c]) => `<button data-act="theme" data-v="${k}" aria-pressed="${S.set.theme === k}"><span>${c.split(",").map((x) => `<i style="background:${x}"></i>`).join("")}</span>${t}</button>`).join("")}</div>
       <h4>Font</h4><div class="seg">${FONTS.map(([k, t]) => `<button data-act="font" data-v="${k}" style="font-family:${t}" aria-selected="${S.set.font === k}">${t}</button>`).join("")}</div><div class="seg">${[["", "Normal"], ["1", "Bold"]].map(([k, t]) => `<button data-act="weight" data-v="${k}" aria-selected="${S.set.bold === !!k}">${t}</button>`).join("")}</div>
-      <label class="check"><input type="checkbox" data-in="showId" id="sid" ${S.set.showId ? "checked" : ""}> Show IDs on the sheet and in files</label>
+      <label class="check"><input type="checkbox" data-in="showId" id="sid" ${S.set.showId ? "checked" : ""}> Show IDs on the sheet and in files</label><label class="check"><input type="checkbox" data-in="whyOut" id="wo" ${S.set.whyOut === false ? "" : "checked"}> Print the reasons for short days under the sheet</label>
       <h4>Backup</h4><p class="mute">The rosters are kept in this browser only. Use a backup file to move them to your other device.</p><div class="acts">${btn("backup", "Download backup", { c: "gl m5" })}<label class="btn"><span>Open backup</span><input type="file" id="file" data-in="restore" accept=".json,application/json" hidden></label></div>`],
     pasteBox: () => ["Paste", `<p class="sub">Your browser did not hand over what you copied. Press and hold in the box, choose Paste, then press the button.</p>${F("pbx", "Copied boxes", "", { area: 1 })}${btn("pasteBoxGo", "Place on the sheet", { c: "gl m5" })}`],
     guestHelp: () => ["Place your duties", `<p>This is a blank ${esc(G().name)} roster for ${L.label(ui.ym)}. Choose a duty at the bottom, tap the boxes, then press <b>Send back</b>.</p>${btn("close", "Start", { c: "gl m5" })}`],
@@ -329,9 +337,9 @@
   // ---------- links ----------
   const linkTo = (o) => location.href.split("#")[0] + "#d=" + L.enc(o);
   function shareFill() {
-    const g = G(), N = L.daysIn(ui.ym), cells = {}, people = L.roll(S, ui.ym, g.id);
-    for (const p of people) { const r = { ...(L.month(S, ui.ym).cells[p.id] || {}) }; S.reqs.filter((q) => q.ym === ui.ym && q.pid === p.id).forEach((q) => q.days.forEach((d) => (r[d] = r[d] || "X"))); const t = L.rowOut(r, N); if (t) cells[p.id] = t; }
-    const url = linkTo({ t: "fill", ym: ui.ym, g: g.id, n: g.name, title: L.title(S, ui.ym, g), q: L.need(S, ui.ym, g), p: people.map((p) => [p.id, p.name, p.gap ? 1 : 0]), c: cells, set: S.set.theme });
+    const g = G(), N = L.daysIn(ui.ym), cells = {}, w = {}, m = L.month(S, ui.ym), seen = new Set(), people = [...L.roll(S, ui.ym, g.id), ...rows().filter((r) => r.ex && r.g !== g.id)].filter((p) => !seen.has(p.id) && seen.add(p.id));
+    for (const p of people) { const r = { ...(m.cells[p.id] || {}) }; S.reqs.filter((q) => q.ym === ui.ym && q.pid === p.id).forEach((q) => q.days.forEach((d) => (r[d] = r[d] || "X"))); const t = L.rowOut(r, N); if (t) cells[p.id] = t; if (m.work[p.id]) w[p.id] = m.work[p.id]; }
+    const url = linkTo({ t: "fill", ym: ui.ym, g: g.id, n: g.name, title: L.title(S, ui.ym, g), gs: S.groups.map((x) => { const q = L.need(S, ui.ym, x); return [x.id, x.name, q.m, q.n, x.pools.map((k) => [k.id, k.name, k.mark])]; }), p: people.map((p) => [p.id, p.name, 0, p.g, p.k]), c: cells, w, ex: Object.fromEntries(g.pools.map((k) => [k.id, (m.extra[k.id] || []).filter((x) => seen.has(x))]).filter((x) => x[1].length)), cr: S.set.cross, set: S.set.theme });
     openModal("link", { url, title: "Send blank roster", text: `${esc(g.name)}, ${L.label(ui.ym)}. The person who opens it places duties and sends you a reply link. What you have already placed is shown and cannot be changed.` });
   }
   function shareAsk() {
@@ -347,7 +355,8 @@
       o.pid = p.id; o.days = L.days(o.days, o.ym); o.note = String(o.note || "").slice(0, 500); ui.ym = o.ym; render(); return openModal("take", { o, a: p.name });
     }
     const g = S.groups.find((x) => x.id === o.g), N = L.daysIn(o.ym); if (!g) return toast("That roster is not in this app");
-    const put = []; for (const p of L.roll(S, o.ym, g.id)) { const r = L.rowIn((o.c || {})[p.id], N); for (const d in r) put.push([p.id, +d, r[d]]); }
+    const put = []; for (const p of L.roll(S, o.ym, g.id)) { const r = L.rowIn((o.c || {})[p.id], N); for (const d in r) put.push([p.id, +d, r[d], ""]); }
+    for (const p of L.everyone(S, o.ym)) { const r = o.w && o.w[p.id]; if (r && typeof r === "object") for (const d of L.days(Object.keys(r), o.ym)) { const e = L.rowIn((o.c || {})[p.id], N)[d], k = L.poolOf(S, r[d]); if (!e || !k) continue; const x = put.find((y) => y[0] === p.id && y[1] === d); if (x) x[3] = k.id; else put.push([p.id, d, e, k.id]); } }
     if (!put.length) return toast("No duties in this link");
     ui.ym = o.ym; ui.g = g.id; ui.tab = "sheet"; render();
     openModal("take", { o, put, a: put.length, b: put.filter(([p, d, v]) => { const w = L.get(S, o.ym, p, d); return w && w !== v; }).length });
@@ -356,13 +365,15 @@
     const N = L.daysIn(o.ym), theme = THEMES.some((t) => t[0] === o.set) ? o.set : "blaze", list = (a) => (Array.isArray(a) ? a : []);
     const s = { groups: [], people: [], set: { theme, font: "poppins", bold: true } };
     if (o.t === "fill") {
-      s.groups = [{ id: o.g, name: o.n, title: "", m: (o.q || {}).m, n: (o.q || {}).n }]; s.people = list(o.p).map((p) => ({ id: p[0], g: o.g, name: p[1], gap: p[2] }));
-      s.months = { [o.ym]: { title: { [o.g]: o.title }, cells: Object.fromEntries(Object.keys(o.c || {}).map((k) => [k, L.rowIn(o.c[k], N)])) } };
+      s.groups = [{ id: o.g, name: o.n, title: "", m: (o.q || {}).m, n: (o.q || {}).n }]; s.people = list(o.p).map((p) => ({ id: p[0], g: o.g, name: p[1], gap: p[2], ...(p[4] ? { g: p[3], k: p[4] } : {}) }));
+      if (Array.isArray(o.gs)) s.groups = o.gs.map((x) => ({ id: x[0], name: x[1], title: "", m: x[2], n: x[3], pools: list(x[4]).map((k) => ({ id: k[0], name: k[1], mark: k[2] })) }));
+      s.set.cross = o.cr;
+      s.months = { [o.ym]: { work: o.w, extra: o.ex, title: { [o.g]: o.title }, cells: Object.fromEntries(Object.keys(o.c || {}).map((k) => [k, L.rowIn(o.c[k], N)])) } };
     } else list(o.p).forEach((g, i) => { s.groups.push({ id: "g" + i, name: g[0] }); list(g[1]).forEach((p) => s.people.push({ id: p[0], g: "g" + i, name: p[1] })); });
     const c = L.clean(s); if (!c) return toast("This link is damaged. Ask for it again.");
     let h = 0; for (const x of JSON.stringify(o)) h = (h * 31 + x.charCodeAt(0)) | 0;
     guest = { t: o.t, key: "roster-maker-guest-" + (h >>> 0).toString(36), base: JSON.parse(JSON.stringify(L.month(c, o.ym).cells)), pid: "", days: new Set(), note: "" };
-    S = (o.t === "fill" && L.clean(Store.load(guest.key))) || c; past = []; future = []; ui.ym = o.ym; ui.g = S.groups[0].id; ui.tab = "sheet"; render();
+    S = (o.t === "fill" && L.clean(Store.load(guest.key))) || c; past = []; future = []; ui.ym = o.ym; ui.g = o.t === "fill" ? o.g : S.groups[0].id; ui.tab = "sheet"; render();
     if (o.t === "fill" && S === c) openModal("guestHelp");
   }
   const guestTop = () => `<header class="top"><div class="brand"><i class="logo gl m5"></i><b>Roster Maker</b></div><div class="tools">${icb("undo", "undo", "Undo", past.length ? "" : "disabled")}${btn("sendBack", "Send back", { i: "out", c: "gl m11" })}</div></header>`;
@@ -400,7 +411,7 @@
     none(b) { if (ui.mode && b.dataset.v) A.rowPick(b); }, close,
     selMode() { ui.mode = !ui.mode; ui.brush = ""; ui.rng = null; ui.open = ""; ui.sel = null; render(); },
     rngAll() { ui.rng = box([0, 1], [rows().length - 1, L.daysIn(ui.ym)]); ui.open = ""; paintRng(); },
-    rowPick(b, e) { const i = rows().findIndex((p) => p.id === b.dataset.v); mark2("row", [i, 1], [i, L.daysIn(ui.ym)], e && e.shiftKey); },
+    rowPick(b, e) { const i = +b.dataset.i; mark2("row", [i, 1], [i, L.daysIn(ui.ym)], e && e.shiftKey); },
     copy() { const r = grab(); if (r) toClipboard(clip.text).then(() => toast("Copied. Paste it here or in Excel."), () => toast("Copied for this app only. The browser did not allow copying outside.")); },
     cut() { const r = grab(); if (!r) return; const p = toClipboard(clip.text), w = wipe(r.g, ""); p.catch(() => {}).then(() => toast("Cut." + locked(w.skip), !!w.n)); },
     rngClear() { const g = target(); if (!g) return toast("Choose the boxes first"); const w = wipe(g, ""); toast((w.n ? "Cleared." : "Nothing to clear.") + locked(w.skip), !!w.n); },
@@ -416,26 +427,27 @@
     openGroup(b) { ui.g = b.dataset.v; ui.tab = "sheet"; render(); }, openMonth(b) { ui.ym = b.dataset.v; ui.tab = "sheet"; render(); },
     settings() { openModal("settings"); }, export() { ui.exp = ui.tab === "sheet" ? "one" : "all"; openModal("export"); }, expScope(b) { ui.exp = b.dataset.v; drawModal(); },
     save(b) { output(b.dataset.v); }, send(b) { output(b.dataset.v, true); },
-    cell(b, e) { if (dragged) return; const at = [+b.dataset.i, +b.dataset.d]; if (e.shiftKey && !ui.mode) { const t = target(); ui.mode = true; ui.brush = ""; render(); ui.rng = t || box(at, at); } if (ui.mode) return mark2("cell", at, at, e.shiftKey); tapCell(b.dataset.p, +b.dataset.d); }, brush(b) { ui.brush = ui.brush === b.dataset.v ? "" : b.dataset.v; render(); }, day(b, e) { if (ui.mode) return mark2("col", [0, +b.dataset.d], [rows().length - 1, +b.dataset.d], e.shiftKey); openModal("day", { d: +b.dataset.d }); },
-    set(b) { const { pid, d } = ui.modal[1]; close(); place(pid, d, b.dataset.v); },
+    cell(b, e) { if (dragged) return; const at = [+b.dataset.i, +b.dataset.d]; if (e.shiftKey && !ui.mode) { const t = target(); ui.mode = true; ui.brush = ""; render(); ui.rng = t || box(at, at); } if (ui.mode) return mark2("cell", at, at, e.shiftKey); tapCell(rows()[at[0]], at[1]); }, brush(b) { ui.brush = ui.brush === b.dataset.v ? "" : b.dataset.v; render(); }, day(b, e) { if (ui.mode) return mark2("col", [0, +b.dataset.d], [rows().length - 1, +b.dataset.d], e.shiftKey); openModal("day", { d: +b.dataset.d }); },
+    set(b) { const { pid, d, ex } = ui.modal[1], w = L.where(S, ui.ym, L.homeOf(S, ui.ym, pid), d); close(); place({ id: pid, ex: S.set.cross === "row" ? w || ex : "" }, d, b.dataset.v); },
     mark(b) { const { pid, d } = ui.modal[1]; change(() => L.put(S, ui.ym, "mark", pid, d, b.dataset.v)); },
     lock() { const { pid, d } = ui.modal[1]; change(() => L.put(S, ui.ym, "lock", pid, d, L.flag(S, ui.ym, "lock", pid, d) ? 0 : 1)); },
-    goto(b) { const p = b.dataset.p, d = b.dataset.d; if (p) ui.sel = { pid: p, d: +d }; render(); const c = $(p ? `td[data-p="${p}"][data-d="${d}"]` : `.dh button[data-d="${d}"]`); if (c) c.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); },
-    auto() { openModal("auto"); },
-    runAuto(b) {
-      const style = b.dataset.v; close(); toast("Making the draft…");
-      setTimeout(() => {
-        const g = G(), o = L.draft(S, ui.ym, g, style); let n = 0; for (const p in o) n += Object.keys(o[p]).length;
-        if (!n) return toast("No empty box needed a duty");
-        change(() => { for (const p in o) for (const d in o[p]) L.put(S, ui.ym, "cells", p, +d, o[p][d]); });
-        const bad = L.issues(S, ui.ym, g).filter((x) => x.sev === "bad").length; toast(bad ? `${n} duties placed. ${plural(bad, "thing")} left to check below.` : `${n} duties placed, every shift covered`, true);
-      }, 40);
-    },
+    goto(b) { const p = b.dataset.p, d = b.dataset.d; if (p) { const h = L.homeOf(S, ui.ym, p); ui.sel = { pid: p, d: +d, ex: "" }; if (S.set.cross === "row" && L.group(S, ui.ym, h, +d) === G().id) ui.sel.ex = L.where(S, ui.ym, h, +d); } render(); const c = $(p ? `td[data-p="${p}"][data-x="${ui.sel.ex}"][data-d="${d}"]` : `.dh button[data-d="${d}"]`); if (c) c.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); },
+    addLine(b) { if (ui.mode) return; openModal("addLine", { k: b.dataset.v }); },
+    lineFor(b) { const k = ui.modal[1].k; close(); change(() => { const x = L.monthRW(S, ui.ym).extra; x[k] = [...(x[k] || []), b.dataset.v]; }, `${person(b.dataset.v).name} added. Place the duties on the new line.`); },
+    exLine(b, e) { if (ui.mode) return A.rowPick(b, e); openModal("exLine", { pid: b.dataset.v, ex: b.dataset.x }); },
+    dropLine(b) { const { pid, ex } = ui.modal[1]; close(); change(() => { const m = L.monthRW(S, ui.ym), r = { ...(m.work[pid] || {}) }; m.extra[ex] = (m.extra[ex] || []).filter((x) => x !== pid); for (const d in r) if (r[d] === ex) { L.put(S, ui.ym, "work", pid, d, ""); if (b.dataset.v === "del") for (const k of ["cells", "lock"]) L.put(S, ui.ym, k, pid, d, ""); } }, "Line removed"); },
+    cross() { close(); change(() => { S.set.cross = S.set.cross === "row" ? "mark" : "row"; }, S.set.cross === "row" ? "Other posts now show as a letter" : "Other posts now show on an added line"); },
+    whyFill(b) { $("#why").value = b.dataset.v; },
+    saveWhy() { const d = ui.modal[1].d, t = val("why"); close(); change(() => { const w = L.monthRW(S, ui.ym).why; if (t) w[d] = t; else delete w[d]; }, t ? "Reason saved" : "Reason removed"); },
+    editPool(b) { const g = S.groups.find((x) => x.pools.some((k) => k.id === b.dataset.v)); openModal("pool", { g, k: g.pools.find((k) => k.id === b.dataset.v) }); },
+    addPool() { const g = ui.modal[1].g; openModal("pool", { g, isNew: true, k: { id: "k" + L.uid(), name: "", mark: "" } }); },
+    savePool() { const { g, k, isNew } = ui.modal[1], n = val("kn"); if (!n) return toast("Write the name first"); const v = { ...k, name: n, mark: val("km") || n.slice(0, 1).toUpperCase() }; close(); change(() => { const x = S.groups.find((y) => y.id === g.id); if (isNew) x.pools.push(v); else Object.assign(x.pools.find((y) => y.id === k.id), v); }, "Saved"); },
+    delPool() { const { g, k } = ui.modal[1]; close(); editPeople(() => { const x = S.groups.find((y) => y.id === g.id); x.pools = x.pools.filter((y) => y.id !== k.id); for (const l of [S.people, ...Object.values(S.months).map((m) => m.roll || [])]) for (const p of l) if (p.k === k.id) p.k = x.pools[0].id; }, `${k.name} deleted, its doctors are in ${g.pools.find((y) => y.id !== k.id).name}`); },
     sheetMore() { openModal("more"); }, needMonth() { openModal("group", { g: G() }); },
     lockAll() { close(); change(() => eachCell((p, d, v) => DUTY[v] && L.put(S, ui.ym, "lock", p, d, 1)), "Placed duties are locked"); },
     unlockAll() { close(); change(() => eachCell((p, d) => L.put(S, ui.ym, "lock", p, d, 0)), "Everything is unlocked"); },
-    clearOpen() { close(); change(() => eachCell((p, d, v) => DUTY[v] && !L.flag(S, ui.ym, "lock", p, d) && L.put(S, ui.ym, "cells", p, d, "")), "Unlocked duties cleared"); },
-    clearAll() { close(); change(() => { const m = L.monthRW(S, ui.ym); for (const p of L.roll(S, ui.ym, G().id)) for (const k of ["cells", "lock", "mark"]) delete m[k][p.id]; }, "Sheet cleared"); },
+    clearOpen() { close(); change(() => eachCell((p, d, v) => { if (DUTY[v] && !L.flag(S, ui.ym, "lock", p, d)) for (const k of ["cells", "work"]) L.put(S, ui.ym, k, p, d, ""); }), "Unlocked duties cleared"); },
+    clearAll() { close(); change(() => { const m = L.monthRW(S, ui.ym); for (const p of L.roll(S, ui.ym, G().id)) for (const k of ["cells", "lock", "mark", "work"]) delete m[k][p.id]; for (const k of G().pools) delete m.extra[k.id]; }, "Sheet cleared"); },
     editTitle() { openModal("title"); }, saveTitle() { const t = val("st"); close(); change(() => { L.monthRW(S, ui.ym).title[G().id] = t; }); }, resetTitle() { close(); change(() => { delete L.monthRW(S, ui.ym).title[G().id]; }); },
     unfreeze() { change(() => { delete S.months[ui.ym].roll; }, "This month now follows the doctors list"); },
     copyDir() { const d = prevDir(G()); change(() => { L.monthRW(S, ui.ym).dir[G().id] = d; }); },
@@ -445,28 +457,36 @@
     takeIt() {
       const { o, put } = ui.modal[1]; close();
       if (o.t === "req") { ui.tab = "reqs"; return change(() => { S.reqs = S.reqs.filter((r) => r.done || r.pid !== o.pid || r.ym !== o.ym || String(r.days) !== String(o.days)); S.reqs.push({ id: L.uid(), pid: o.pid, ym: o.ym, days: o.days, note: o.note, done: false, at: Date.now() }); }, "Request added"); }
-      change(() => { for (const [p, d, v] of put) { L.put(S, o.ym, "cells", p, d, v); if (DUTY[v]) L.put(S, o.ym, "lock", p, d, 1); } }, `${put.length} placed`);
+      change(() => { for (const [p, d, v, w] of put) { L.put(S, o.ym, "cells", p, d, v); L.setWork(S, o.ym, p, d, DUTY[v] ? w : ""); if (DUTY[v]) L.put(S, o.ym, "lock", p, d, 1); } }, `${put.length} placed`);
     },
     newReq() { ui.draftNote = ""; openModal("req", { pid: "", days: new Set(), ym: ui.ym }); },
     pick(b) { const set = guest ? guest.days : ui.modal[1].days, d = +b.dataset.d; set.has(d) ? set.delete(d) : set.add(d); b.setAttribute("aria-pressed", set.has(d)); },
     saveReq() { const a = ui.modal[1], pid = val("rp"), note = val("rn"), days = pid ? L.days([...a.days], a.ym) : []; if (!days.length && !note) return toast(pid ? "Pick at least one day or write a note" : "Write the note first"); close(); change(() => S.reqs.push({ id: L.uid(), pid, ym: a.ym, days, note, done: false, at: Date.now() }), "Request saved"); },
     reqOk(b) { const r = S.reqs.find((x) => x.id === b.dataset.v), busy = r.days.filter((d) => DUTY[L.get(S, r.ym, r.pid, d)]); change(() => { r.done = true; for (const d of r.days) if (!L.get(S, r.ym, r.pid, d)) L.put(S, r.ym, "cells", r.pid, d, "X"); }, busy.length ? `Already on duty on ${busy.join(", ")}. The other days have X.` : r.days.length ? "X placed on the sheet" : "Marked done"); },
     reqDel(b) { const r = S.reqs.find((x) => x.id === b.dataset.v); change(() => { S.reqs = S.reqs.filter((x) => x !== r); if (r.done) for (const d of r.days) if (L.get(S, r.ym, r.pid, d) === "X") L.put(S, r.ym, "cells", r.pid, d, ""); }, "Request deleted"); },
-    addPerson(b) { openModal("person", { isNew: true, p: { id: "p" + L.uid(), g: b.dataset.g || G().id, name: "", emp: "", gap: false } }); },
+    addPerson(b) { openModal("person", { isNew: true, p: { id: "p" + L.uid(), g: b.dataset.g || G().id, k: (S.groups.find((g) => g.id === b.dataset.g) || G()).pools.slice(-1)[0].id, name: "", emp: "", post: "" } }); },
     editPerson(b, e) { if (ui.mode && ui.tab === "sheet") return A.rowPick(b, e); const p = S.people.find((x) => x.id === b.dataset.v); if (p) openModal("person", { p }); else toast("This doctor is no longer in the list"); },
-    savePerson() { const { p, isNew } = ui.modal[1], n = val("pn"); if (!n) return toast("Write the name first"); const v = { name: n, emp: val("pe"), g: $("#pg").value, gap: $("#pb").checked }; close(); editPeople(() => { if (isNew) S.people.push({ ...p, ...v }); else Object.assign(S.people.find((x) => x.id === p.id), v); }, isNew ? `${n} added` : "Saved"); },
+    savePerson() { const { p, isNew } = ui.modal[1], n = val("pn"); if (!n) return toast("Write the name first"); const v = { name: n, emp: val("pe"), k: $("#pg").value, g: L.poolOf(S, $("#pg").value).g, post: $("#po").value === "+" ? val("px") : $("#po").value }; close(); editPeople(() => { if (isNew) S.people.push({ ...p, ...v }); else Object.assign(S.people.find((x) => x.id === p.id), v); }, isNew ? `${n} added` : "Saved"); },
     delPerson() { openModal("del", { p: ui.modal[1].p }); },
     delNow(b) {
       const p = ui.modal[1].p, keep = b.dataset.v === "keep", last = Object.keys(S.months).filter((ym) => S.months[ym].cells[p.id]).sort().pop(); close();
-      editPeople(() => { S.people = S.people.filter((x) => x.id !== p.id); for (const ym in S.months) if (!S.months[ym].roll) for (const k of ["cells", "lock", "mark"]) delete S.months[ym][k][p.id]; S.reqs = S.reqs.filter((r) => r.pid !== p.id || r.done); }, `${p.name} deleted`, keep ? L.shift(last, 1) : today());
+      editPeople(() => { S.people = S.people.filter((x) => x.id !== p.id); for (const ym in S.months) if (!S.months[ym].roll) for (const k of ["cells", "lock", "mark", "work"]) delete S.months[ym][k][p.id]; S.reqs = S.reqs.filter((r) => r.pid !== p.id || r.done); }, `${p.name} deleted`, keep ? L.shift(last, 1) : today());
     },
-    move(b) { const v = +b.dataset.v; editPeople(() => { const p = S.people.find((x) => x.id === b.dataset.p), a = S.people.filter((x) => x.g === p.g), o = a[a.indexOf(p) + v]; if (!o) return; const i = S.people.indexOf(p), j = S.people.indexOf(o); [S.people[i], S.people[j]] = [o, p]; [o.gap, p.gap] = [p.gap, o.gap]; }); },
+    move(b) {
+      const v = +b.dataset.v;
+      editPeople(() => {
+        const a = L.order(S, S.people, S.people.find((x) => x.id === b.dataset.p).g), i = a.findIndex((x) => x.id === b.dataset.p), p = a[i], o = a[i + v]; if (!o) return;
+        if (p.k !== o.k) p.k = o.k; // over the blank line into the next part
+        else { a[i] = o; a[i + v] = p; }
+        S.people = S.people.filter((x) => x.g !== p.g).concat(a);
+      });
+    },
     editGroup(b) { openModal("group", { g: S.groups.find((g) => g.id === b.dataset.v) }); }, addGroup() { openModal("group", { isNew: true, g: { id: "g" + L.uid(), name: "", title: "", m: 1, n: 1 } }); },
     saveGroup() {
       const { g, isNew } = ui.modal[1], n = val("gn"), num = (id) => Math.max(0, Math.min(50, Math.round(+val(id)) || 0)), q = { m: num("gm"), n: num("gk") }, t = val("gt"), only = !isNew && $("#go").checked;
       if (!n) return toast("Write the name first"); close();
       change(() => {
-        if (isNew) return S.groups.push({ ...g, name: n, title: t || n.toUpperCase() + " ROSTER", ...q });
+        if (isNew) return S.groups.push({ ...g, pools: [{ id: g.id + "-1", name: n, mark: n.slice(0, 1).toUpperCase() }], name: n, title: t || n.toUpperCase() + " ROSTER", ...q });
         const x = S.groups.find((y) => y.id === g.id); x.name = n; x.title = t || x.title;
         if (only) { L.monthRW(S, ui.ym).need[x.id] = q; return; }
         // Past months keep the numbers they were made with.
@@ -478,10 +498,10 @@
     theme(b) { S.set.theme = b.dataset.v; persist(); render(); }, font(b) { S.set.font = b.dataset.v; persist(); render(); }, weight(b) { S.set.bold = !!b.dataset.v; persist(); render(); },
     backup() { download([new File([JSON.stringify(S)], `Roster-Backup-${now().getFullYear()}-${L.pad(now().getMonth() + 1)}-${L.pad(now().getDate())}.json`, { type: "application/json" })]).then(() => toast("Backup saved"), (e) => toast("Backup was not saved: " + e.message)); },
     sendBack() {
-      const N = L.daysIn(ui.ym), c = {}; let n = 0;
-      for (const p of S.people) { const r = {}, a = L.month(S, ui.ym).cells[p.id] || {}; for (const d in a) if ((guest.base[p.id] || {})[d] !== a[d]) { r[d] = a[d]; n++; } if (Object.keys(r).length) c[p.id] = L.rowOut(r, N); }
+      const N = L.daysIn(ui.ym), c = {}, w = {}; let n = 0;
+      for (const p of S.people) { const r = {}, a = L.month(S, ui.ym).cells[p.id] || {}; for (const d in a) if ((guest.base[p.id] || {})[d] !== a[d]) { r[d] = a[d]; n++; const k = L.where(S, ui.ym, p, d); if (k) (w[p.id] = w[p.id] || {})[d] = k; } if (Object.keys(r).length) c[p.id] = L.rowOut(r, N); }
       if (!n) return toast("Place at least one duty first");
-      openModal("link", { url: linkTo({ t: "duty", ym: ui.ym, g: G().id, c }), title: "Send back", text: `${n} placed. Send this link to the person who asked you.` });
+      openModal("link", { url: linkTo({ t: "duty", ym: ui.ym, g: G().id, c, w }), title: "Send back", text: `${n} placed. Send this link to the person who asked you.` });
     },
     askWho(b) { guest.pid = b.dataset.v; render(); }, askBack() { guest.note = val("gnote"); guest.pid = ""; render(); },
     askSend() { const days = L.days([...guest.days], ui.ym), note = val("gnote"); guest.note = note; if (!days.length && !note) return toast("Tap at least one day or write a note"); openModal("link", { url: linkTo({ t: "req", ym: ui.ym, pid: guest.pid, name: person(guest.pid).name, days, note }), title: "Send request", text: `${days.length ? "Days off: " + days.join(", ") + ". " : ""}Send this link to the person who makes the roster.` }); },
@@ -497,6 +517,9 @@
   document.addEventListener("change", (e) => {
     const t = e.target, k = t.dataset.in;
     if (k === "who") { ui.who = t.value; render(); }
+    if (k === "work") { const { pid, d } = ui.modal[1], w = t.value; ui.sel = null; change(() => { L.setWork(S, ui.ym, pid, d, w); }, w ? `This duty is in ${poolName(w)}` : "This duty is in the usual place"); }
+    if (k === "post") { $("#pxl").hidden = t.value !== "+"; if (t.value === "+") $("#px").focus(); }
+    if (k === "whyOut") { S.set.whyOut = t.checked; persist(); }
     if (k === "showId") { S.set.showId = t.checked; persist(); render(); }
     if (k === "name" || k === "emp") { const v = t.value.trim(), p = S.people.find((x) => x.id === t.dataset.p); if (k === "name" && !v) { t.value = p.name; return toast("The name cannot be empty"); } past.push(JSON.stringify(S)); future = []; L.freeze(S, today()); p[k] = v; persist(); $('[data-act="undo"]').disabled = false; }
     if (k === "restore" && t.files[0]) t.files[0].text().then((x) => { const s = L.clean(JSON.parse(x)); if (!s) throw 0; close(); change(() => { S = s; ui.g = ""; }, "Backup opened"); }).catch(() => toast("That file is not a Roster Maker backup"));
@@ -519,13 +542,13 @@
     }
     if (ui.mode) return;
     if (ui.tab !== "sheet" || !ui.sel || e.ctrlKey || e.metaKey || e.altKey || (ui.modal && ui.modal[0] !== "cell")) return;
-    const a = L.roll(S, ui.ym, G().id), i = a.findIndex((p) => p.id === ui.sel.pid), mv = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key];
+    const a = rows(), i = a.findIndex((p) => p.id === ui.sel.pid && p.ex === ui.sel.ex), mv = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key];
     if (i < 0) return;
     const v = { 5: "M5", m: "M5", 2: "K2", k: "K2", 1: "M11", x: "X", Delete: "", Backspace: "", 0: "" }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
-    if (mv) { e.preventDefault(); close(); const d = Math.max(1, Math.min(L.daysIn(ui.ym), ui.sel.d + mv[1])); ui.sel = { pid: a[Math.max(0, Math.min(a.length - 1, i + mv[0]))].id, d }; render(); $("td.sel").scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    if (mv) { e.preventDefault(); close(); const d = Math.max(1, Math.min(L.daysIn(ui.ym), ui.sel.d + mv[1])); const r = a[Math.max(0, Math.min(a.length - 1, i + mv[0]))]; ui.sel = { pid: r.id, ex: r.ex, d }; render(); $("td.sel").scrollIntoView({ block: "nearest", inline: "nearest" }); }
     else if (v !== undefined) {
       e.preventDefault(); const { pid, d } = ui.sel; if (guest && (guest.base[pid] || {})[d]) return toast("This one was already placed. Leave it as it is.");
-      if (!guest && L.flag(S, ui.ym, "lock", pid, d)) return toast("This duty is locked"); close(); place(pid, d, v);
+      if (!guest && L.flag(S, ui.ym, "lock", pid, d)) return toast("This duty is locked"); close(); place(a[i], d, v);
     }
   });
   const readHash = () => { const o = /#d=/.test(location.hash) && L.dec(location.hash); if (o) { if (o.t === "duty" || o.t === "req") history.replaceState(null, "", location.href.split("#")[0]); receive(o); } else if (/#d=/.test(location.hash)) toast("This link is damaged. Ask for it again."); };

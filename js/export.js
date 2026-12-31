@@ -1,24 +1,27 @@
 // Excel, PDF and picture output. Everything is made on the device; nothing is uploaded.
 (function (root) {
-  const FRI = "FF2A1B", BLUE = "A9D6E5", MARK = { blue: "A9D6E5", green: "2BF52B", pink: "DDA6A6", yellow: "FFE14D" };
+  // The same light colours as the roster page: pale Fridays, tinted duties, thin grey lines.
+  const FRI = "FBE6E3", RED = "A62618", LINE = "BDB4AC", INK = "1E1712", XC = "D3EAF2", MARK = { blue: "CFE8F1", green: "BFEBC0", pink: "EFD0D0", yellow: "FFF0A8" };
+  const TINT = { blaze: ["FFF1C4", "E2E1E0", "EBCFCA"], coffee: ["F5E8D9", "E0DEDD", "DDD0C8"], graphite: ["ECEDEF", "D9D9DA", "C9CBCE"] };
   const DUTIES = ["M5", "K2", "M11"];
 
   // One plain description of a sheet, used by every format.
   function model(s, ym, g) {
-    const N = L.daysIn(ym), people = L.roll(s, ym, g.id), rows = [];
+    const N = L.daysIn(ym), people = L.lines(s, ym, g.id), rows = [], tint = TINT[String(s.set.theme).split("-")[0]] || TINT.blaze;
     people.forEach((p, i) => {
       const c = L.count(s, ym, p.id), cells = [];
-      for (let d = 1; d <= N; d++) { const v = L.get(s, ym, p.id, d); cells.push({ v, mark: L.flag(s, ym, "mark", p.id, d) || (v === "X" ? "blue" : "") }); }
-      rows.push({ name: p.name, emp: p.emp, cells, c });
-      if (p.gap && i < people.length - 1) rows.push(null);
+      for (let d = 1; d <= N; d++) { const v = L.val(s, ym, p, d), mk = L.mark(s, ym, p, d), m = MARK[L.flag(s, ym, "mark", p.id, d)]; cells.push({ v, t: v + (mk ? ` (${mk})` : ""), bg: m && (v || (!p.ex && !L.get(s, ym, p.id, d))) ? m : v === "X" ? XC : L.DUTY[v] ? tint[DUTIES.indexOf(v)] : L.dow(ym, d) === 5 ? FRI : "" }); }
+      // Duties shown on another line still belong to the doctor's total.
+      const away = {}; for (const k of DUTIES) away[k] = p.ex ? 0 : c[k] - cells.filter((x) => x.v === k).length;
+      rows.push({ name: p.name, emp: p.emp, ex: !!p.ex, cells, c, away });
+      if (p.gap) rows.push(null);
     });
     const { y, m } = L.parse(ym);
     return {
       N, rows, group: g.name, title: L.title(s, ym, g), corner: L.MON[m].slice(0, 3).toUpperCase() + "." + String(y).slice(2),
       days: Array.from({ length: N }, (_, i) => ({ d: i + 1, w: L.DOW[L.dow(ym, i + 1)], fri: L.dow(ym, i + 1) === 5 })),
-      showId: s.set.showId && people.some((p) => p.emp), dir: (L.month(s, ym).dir[g.id] || "").trim(),
-      font: { lato: "Lato", roboto: "Roboto", poppins: "Poppins" }[s.set.font] || "Poppins", bold: s.set.bold,
-      color: g.id === "rmo" ? "1F1FE0" : "B8402C",
+      showId: s.set.showId && people.some((p) => p.emp), dir: [(L.month(s, ym).dir[g.id] || "").trim(), s.set.whyOut === false ? "" : Object.keys(L.month(s, ym).why).filter((d) => { const c = L.cover(s, ym, g, +d), q = L.need(s, ym, g); return c.m < q.m || c.n < q.n; }).map((d) => `${d} ${L.MON[m]}: ${L.month(s, ym).why[d]}`).join("\n")].filter(Boolean).join("\n"),
+      font: "Lato", bold: s.set.bold,
     };
   }
 
@@ -46,10 +49,10 @@
     const reg = (seed) => { const a = seed.slice(); return { a, id: (x) => { let i = a.indexOf(x); if (i < 0) i = a.push(x) - 1; return i; } }; };
     const fonts = reg(['<font><sz val="11"/><name val="Calibri"/></font>']), fills = reg(['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>']);
     const borders = reg(["<border><left/><right/><top/><bottom/><diagonal/></border>"]), xfs = reg(['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>']);
-    const side = (n, v) => (v ? `<${n} style="${v}"><color rgb="FF000000"/></${n}>` : `<${n}/>`);
+    const side = (n, v) => (v ? `<${n} style="${v}"><color rgb="FF${LINE}"/></${n}>` : `<${n}/>`);
     function style(s) {
       if (!s) return 0;
-      const f = fonts.id(`<font>${s.b ? "<b/>" : ""}<sz val="${s.sz || 11}"/><color rgb="FF${s.color || "000000"}"/><name val="${s.font || "Calibri"}"/></font>`);
+      const f = fonts.id(`<font>${s.b ? "<b/>" : ""}<sz val="${s.sz || 11}"/><color rgb="FF${s.color || INK}"/><name val="${s.font || "Calibri"}"/></font>`);
       const l = s.bg ? fills.id(`<fill><patternFill patternType="solid"><fgColor rgb="FF${s.bg}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
       const b = s.bd ? borders.id(`<border>${side("left", s.bd[3])}${side("right", s.bd[1])}${side("top", s.bd[0])}${side("bottom", s.bd[2])}<diagonal/></border>`) : 0;
       return xfs.id(`<xf numFmtId="${s.text ? 49 : 0}" fontId="${f}" fillId="${l}" borderId="${b}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${s.h || "center"}" vertical="${s.va || "center"}"${s.wrap ? ' wrapText="1"' : ""}/></xf>`);
@@ -81,29 +84,28 @@
   function rosterSheet(k) {
     const ids = k.showId ? 1 : 0, first = 1 + ids, W = first + k.N + 4, last = W - 1, end = col(last), base = { font: k.font, b: k.bold };
     const R = [], merges = [];
-    // Thin lines inside, thick line around the whole table, as in the present Excel sheet.
-    const bd = (i, j, n) => [i === 0 ? "medium" : "thin", j === last ? "medium" : "thin", i === n - 1 ? "medium" : "thin", j === 0 ? "medium" : "thin"];
+    const bd = () => ["thin", "thin", "thin", "thin"];
     const n = k.rows.length + 2;
     const line = (i, h, vals) => R.push({ h, cells: vals.map((c, j) => ({ ...c, s: { ...base, sz: 10, ...c.s, bd: bd(i, j, n) } })) });
-    R.push({ h: 30, cells: [{ v: k.title, s: { font: k.font, b: true, sz: 18, color: k.color } }] }); merges.push(`A1:${end}1`);
+    R.push({ h: 30, cells: [{ v: k.title, s: { font: k.font, b: true, sz: 16 } }] }); merges.push(`A1:${end}1`);
     const tail = ["M5", "K2", "M11", "TOTAL"];
-    line(0, 24, [{ v: k.corner, s: { sz: 13, b: true, color: FRI } }, ...(ids ? [{ v: "ID" }] : []), ...k.days.map((d) => ({ v: d.d, s: d.fri ? { bg: FRI } : {} })), ...tail.map((v) => ({ v }))]);
-    line(1, 22, [{ v: "" }, ...(ids ? [{ v: "" }] : []), ...k.days.map((d) => ({ v: d.w, s: { sz: 9, ...(d.fri ? { bg: FRI } : {}) } })), ...tail.map(() => ({ v: "" }))]);
+    line(0, 24, [{ v: k.corner, s: { sz: 12, b: true, color: RED } }, ...(ids ? [{ v: "ID" }] : []), ...k.days.map((d) => ({ v: d.d, s: { b: true, ...(d.fri ? { bg: FRI, color: RED } : {}) } })), ...tail.map((v) => ({ v }))]);
+    line(1, 22, [{ v: "" }, ...(ids ? [{ v: "" }] : []), ...k.days.map((d) => ({ v: d.w, s: { sz: 8, b: false, ...(d.fri ? { bg: FRI, color: RED } : {}) } })), ...tail.map(() => ({ v: "" }))]);
     k.rows.forEach((r, i) => {
       const at = R.length + 1, a = col(first) + at, z = col(first + k.N - 1) + at, T = col(first + k.N), U = col(first + k.N + 1), V = col(first + k.N + 2);
       if (!r) return line(i + 2, 22, Array.from({ length: W }, (_, j) => ({ v: "", s: j >= first && j < first + k.N && k.days[j - first].fri ? { bg: FRI } : {} })));
       line(i + 2, 24, [{ v: r.name, s: { sz: 11 } }, ...(ids ? [{ v: r.emp, s: { sz: 9, text: 1 } }] : []),
-        ...r.cells.map((c, j) => ({ v: c.v, s: k.days[j].fri && (!c.mark || c.v === "X") ? { bg: FRI } : c.mark ? { bg: MARK[c.mark] } : {} })),
-        ...DUTIES.map((d) => ({ v: r.c[d], f: `COUNTIF(${a}:${z},"${d}")` })), { v: r.c.total, f: `${T + at}+${U + at}+2*${V + at}`, s: { b: true, sz: 11 } }]);
+        ...r.cells.map((c) => ({ v: c.t, s: c.bg ? { bg: c.bg } : {} })),
+        ...(r.ex ? ["", "", "", ""].map((v) => ({ v })) : [...DUTIES.map((d) => ({ v: r.c[d], f: `COUNTIF(${a}:${z},"${d}*")` + (r.away[d] ? "+" + r.away[d] : ""), s: { b: false } })), { v: r.c.total, f: `${T + at}+${U + at}+2*${V + at}`, s: { b: true, sz: 11 } }])]);
     });
     if (k.dir) {
       R.push({ h: 12, cells: [] });
       const at = R.length + 1, lines = k.dir.split("\n").reduce((t, x) => t + Math.max(1, Math.ceil(x.length / 150)), 0), rows = Math.max(3, lines);
-      for (let i = 0; i < rows; i++) R.push({ h: 18, cells: Array.from({ length: W }, (_, j) => ({ v: i || j ? "" : k.dir, s: { font: k.font, sz: 11, h: "left", va: "top", wrap: 1, bd: [i ? "" : "medium", j === last ? "medium" : "", i === rows - 1 ? "medium" : "", j ? "" : "medium"] } })) });
+      for (let i = 0; i < rows; i++) R.push({ h: 18, cells: Array.from({ length: W }, (_, j) => ({ v: i || j ? "" : k.dir, s: { font: k.font, sz: 11, h: "left", va: "top", wrap: 1, bd: [i ? "" : "thin", j === last ? "thin" : "", i === rows - 1 ? "thin" : "", j ? "" : "thin"] } })) });
       merges.push(`A${at}:${end}${at + rows - 1}`);
     }
     const wide = Math.max(14, ...k.rows.map((r) => (r ? r.name.length * 1.35 + 2 : 0)));
-    return { name: k.group, cols: [wide, ...(ids ? [11] : []), ...k.days.map(() => 5.4), 5.4, 5.4, 5.8, 8.5], rows: R, merges, freeze: [first, 3] };
+    return { name: k.group, cols: [wide, ...(ids ? [11] : []), ...k.days.map(() => (k.rows.some((r) => r && r.cells.some((c) => c.t.length > 3)) ? 7.2 : 5.4)), 5.4, 5.4, 5.8, 8.5], rows: R, merges, freeze: [first, 3] };
   }
   const xlsx = (models) => workbook(models.map(rosterSheet));
 
@@ -129,28 +131,28 @@
     const used = M + 130 + rh * nr + (dh ? dh + 50 : 0) + M;
     if (!full) { cv.height = Math.ceil(used); g = cv.getContext("2d"); }
     g.fillStyle = "#fff"; g.fillRect(0, 0, W, cv.height);
-    const T = (t, x, y, size, o = {}) => { let z = size; g.fillStyle = o.color || "#000"; g.textAlign = o.align || "center"; g.textBaseline = "middle"; do g.font = `${o.w || wt} ${z}px ${fam}`; while (o.max && g.measureText(t).width > o.max && --z > 12); g.fillText(t, x, y); };
-    T(k.title, W / 2, M + 45, 72, { color: "#" + k.color, w: 700, max: W - 2 * M });
+    const T = (t, x, y, size, o = {}) => { let z = size; g.fillStyle = o.color || "#" + INK; g.textAlign = o.align || "center"; g.textBaseline = "middle"; do g.font = `${o.w || wt} ${z}px ${fam}`; while (o.max && g.measureText(t).width > o.max && --z > 12); g.fillText(t, x, y); };
+    T(k.title, W / 2, M + 45, 66, { w: 700, max: W - 2 * M });
     const top = M + 130, x0 = M, xs = [x0, x0 + nameW]; if (idW) xs.push(xs[1] + idW);
     const dx = xs[xs.length - 1]; for (let i = 1; i <= k.N; i++) xs.push(dx + i * dayW);
     for (const w of [tw, tw, tw, totW]) xs.push(xs[xs.length - 1] + w);
     const right = xs[xs.length - 1], fz = Math.min(38, rh * 0.42), tx = dx + k.N * dayW;
     const box = (x, y, w, c) => { g.fillStyle = c; g.fillRect(x, y, w, rh); };
     k.days.forEach((d, i) => { if (d.fri) { g.fillStyle = "#" + FRI; g.fillRect(dx + i * dayW, top, dayW, rh * nr); } });
-    T(k.corner, x0 + nameW / 2, top + rh / 2, fz * 1.25, { color: "#" + FRI, w: 700 }); if (idW) T("ID", x0 + nameW + idW / 2, top + rh / 2, fz);
-    k.days.forEach((d, i) => { const x = dx + (i + 0.5) * dayW; T(String(d.d), x, top + rh / 2, fz); T(d.w, x, top + rh * 1.5, fz * 0.86, { max: dayW - 6 }); });
+    T(k.corner, x0 + nameW / 2, top + rh / 2, fz * 1.15, { color: "#" + RED, w: 700 }); if (idW) T("ID", x0 + nameW + idW / 2, top + rh / 2, fz);
+    k.days.forEach((d, i) => { const x = dx + (i + 0.5) * dayW; T(String(d.d), x, top + rh / 2, fz, { w: 700, color: d.fri ? "#" + RED : "" }); T(d.w, x, top + rh * 1.5, fz * 0.8, { max: dayW - 6, w: 400, color: d.fri ? "#" + RED : "" }); });
     [...DUTIES, "TOTAL"].forEach((t, i) => T(t, tx + (i < 3 ? (i + 0.5) * tw : 3 * tw + totW / 2), top + rh / 2, fz * 0.92, { max: i < 3 ? tw - 6 : totW - 8 }));
     k.rows.forEach((r, i) => {
       if (!r) return; const y = top + (i + 2) * rh, c = y + rh / 2;
       T(r.name, x0 + nameW / 2, c, fz * 1.05, { max: nameW - 24 }); if (idW) T(r.emp, x0 + nameW + idW / 2, c, fz * 0.86, { max: idW - 12 });
-      r.cells.forEach((q, j) => { const x = dx + j * dayW; if (q.mark && !(k.days[j].fri && q.v === "X")) box(x, y, dayW, "#" + MARK[q.mark]); if (q.v) T(q.v, x + dayW / 2, c, fz, { max: dayW - 6 }); });
-      DUTIES.forEach((q, j) => T(String(r.c[q]), tx + (j + 0.5) * tw, c, fz)); T(String(r.c.total), tx + 3 * tw + totW / 2, c, fz * 1.1, { w: 700 });
+      r.cells.forEach((q, j) => { const x = dx + j * dayW; if (q.bg) box(x, y, dayW, "#" + q.bg); if (q.t) T(q.t, x + dayW / 2, c, fz, { max: dayW - 6 }); });
+      if (!r.ex) DUTIES.forEach((q, j) => T(String(r.c[q]), tx + (j + 0.5) * tw, c, fz, { w: 400 })); if (!r.ex) T(String(r.c.total), tx + 3 * tw + totW / 2, c, fz * 1.1, { w: 700 });
     });
-    g.strokeStyle = "#000"; g.lineWidth = 2.5; g.beginPath();
+    g.strokeStyle = "#" + LINE; g.lineWidth = 3; g.beginPath();
     for (let i = 0; i <= nr; i++) { g.moveTo(x0, top + i * rh); g.lineTo(right, top + i * rh); }
     for (const x of xs) { g.moveTo(x, top); g.lineTo(x, top + rh * nr); } g.stroke();
-    g.lineWidth = 9; g.strokeRect(x0, top, right - x0, rh * nr);
-    if (dh) { const y = top + rh * nr + 50; g.lineWidth = 5; g.strokeRect(x0, y, right - x0, dh); dl.forEach((t, i) => T(t, x0 + 40, y + 35 + (i + 0.5) * ds * 1.4, ds, { align: "left" })); }
+    g.lineWidth = 4; g.strokeRect(x0, top, right - x0, rh * nr);
+    if (dh) { const y = top + rh * nr + 50; g.lineWidth = 4; g.strokeRect(x0, y, right - x0, dh); dl.forEach((t, i) => T(t, x0 + 40, y + 35 + (i + 0.5) * ds * 1.4, ds, { align: "left" })); }
     return cv;
   }
   const toBlob = (cv, type, q) => new Promise((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error("The picture could not be made"))), type, q));
@@ -175,6 +177,6 @@
     return join(parts);
   }
 
-  root.X = { model, xlsx, microFile, png, pdf, draw };
+  root.X = { FRI, RED, LINE, INK, model, xlsx, microFile, png, pdf, draw };
   if (typeof module !== "undefined") module.exports = root.X;
 })(typeof window !== "undefined" ? window : globalThis);

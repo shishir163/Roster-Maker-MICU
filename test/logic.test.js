@@ -1,7 +1,6 @@
 // Run: node --test
 const test = require("node:test"), eq = require("node:assert").strict;
 const L = require("../js/logic.js");
-const rnd = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 
 test("calendar", () => { eq.equal(L.daysIn("2028-02"), 29); eq.equal(L.dow("2027-01", 1), 5); eq.equal(L.shift("2026-12", 1), "2027-01"); });
 test("M11 counts as two duties and covers both shifts", () => {
@@ -15,16 +14,28 @@ test("rest rules, also across the month end", () => {
   const s = L.blankState(); L.put(s, "2027-01", "cells", "s1", 31, "K2"); L.put(s, "2027-02", "cells", "s1", 1, "M5");
   eq.equal(L.cellIssue(s, "2027-02", "s1", 1).sev, "bad");
 });
-for (const style of ["12", "fri", "mix", "24"]) test("draft " + style + " covers every shift fairly and keeps what is placed", () => {
-  const s = L.blankState(), ym = "2027-03";
-  L.put(s, ym, "cells", "s1", 1, "M11"); for (const d of [10, 11, 12]) L.put(s, ym, "cells", "s2", d, "X");
-  s.reqs.push({ id: "a", pid: "s3", ym, days: [20], note: "", done: false, at: 0 });
-  for (const g of s.groups) {
-    const o = L.draft(s, ym, g, style, rnd(7)); eq.ok(!(o.s1 || {})[1] && !(o.s2 || {})[11] && !(o.s3 || {})[20]);
-    for (const p in o) for (const d in o[p]) L.put(s, ym, "cells", p, +d, o[p][d]);
-    eq.deepEqual(L.issues(s, ym, g), []);
-    const t = L.roll(s, ym, g.id).map((p) => L.count(s, ym, p.id).total); eq.ok(Math.max(...t) - Math.min(...t) <= 1, String(t));
-  }
+test("duty in another pool moves to the added line, counts for that roster, and stays in the doctor's total", () => {
+  const s = L.blankState(), ym = "2027-03", [spec, rmo] = s.groups;
+  L.put(s, ym, "cells", "s7", 4, "M11"); L.monthRW(s, ym).extra["rmo-1"] = ["s7"];
+  let R = L.lines(s, ym, "rmo"), ex = R.find((r) => r.ex); eq.equal(R.length, 7); eq.equal(ex.id, "s7");
+  L.setVal(s, ym, ex, 4, "M5");
+  const home = L.lines(s, ym, "spec").find((r) => r.id === "s7");
+  eq.equal(L.val(s, ym, home, 4), ""); eq.equal(L.val(s, ym, ex, 4), "M5"); eq.equal(L.count(s, ym, "s7").total, 1);
+  eq.deepEqual(L.cover(s, ym, spec, 4), { m: 0, n: 0 }); eq.deepEqual(L.cover(s, ym, rmo, 4), { m: 1, n: 0 });
+  L.setVal(s, ym, home, 4, ""); eq.equal(L.get(s, ym, "s7", 4), "M5"); // the empty home box does not remove it
+  s.set.cross = "mark"; eq.equal(L.lines(s, ym, "rmo").length, 6); eq.equal(L.val(s, ym, home, 4) + L.mark(s, ym, home, 4), "M5M");
+  s.set.cross = "row"; L.setVal(s, ym, home, 4, "K2"); eq.equal(L.where(s, ym, home, 4), "");
+  // junior in the senior part of the same sheet
+  L.monthRW(s, ym).extra["spec-1"] = ["s6"]; R = L.lines(s, ym, "spec"); eq.equal(R[4].id, "s6"); eq.ok(R[4].gap); L.setVal(s, ym, R[4], 9, "M11"); eq.deepEqual(L.cover(s, ym, spec, 9), { m: 1, n: 1 });
+});
+test("old data with blank lines becomes pools", () => {
+  const s = L.clean({ groups: [{ id: "spec", name: "Specialist", m: 2, n: 2 }, { id: "rmo", name: "RMO" }], people: [{ id: "a", g: "spec", name: "A", gap: true }, { id: "b", g: "spec", name: "B" }, { id: "c", g: "rmo", name: "C" }] });
+  eq.deepEqual(s.groups.map((g) => g.pools.map((k) => k.name)), [["Senior Specialist", "Junior Specialist"], ["RMO"]]); eq.deepEqual(s.people.map((p) => p.k), ["spec-1", "spec-2", "rmo-1"]);
+  eq.deepEqual(L.clean(s), s);
+});
+test("a reason explains a short day", () => {
+  const s = L.blankState(), ym = "2027-03", g = s.groups[1]; L.put(s, ym, "cells", "r1", 2, "M11"); const bad = () => L.issues(s, ym, g).filter((x) => x.d === 2 && x.sev === "bad").length;
+  eq.equal(bad(), 1); L.monthRW(s, ym).why[2] = "Picnic"; eq.equal(bad(), 0); eq.match(L.issues(s, ym, g).find((x) => x.d === 2).text, /Picnic/);
 });
 test("links survive the trip, damaged ones are refused", () => {
   const o = { t: "req", ym: "2027-01", note: "ছুটি" }; eq.deepEqual(L.dec("https://x/#d=" + L.enc(o)), o);
@@ -40,7 +51,7 @@ test("reads blocks copied from Excel", () => {
   const P = [{ id: "a", name: "DR A", emp: "" }, { id: "b", name: "Dr. B", emp: "77" }];
   eq.deepEqual(L.readBlock("m5\t\tM 11\r\nOFF\tX\tK2\r\n", P, 31), { cells: [["M5", "", "M11"], ["", "X", "K2"]] });
   eq.deepEqual(L.readBlock("DR A\t001\tM5\t\t1\nDR B\t077\t\tK2\t1", P, 31), { cells: [["M5", ""], ["", "K2"]] });
-  eq.deepEqual(L.readBlock("JAN\t30\t31\tTOTAL\n\tSAT\tSUN\t\nDR B\tM5\t\t1\n\t\t\t\nDR A\t\tK2\t1\nDR Z\tX\tM5\t1", P, 30), { named: [["b", 30, "M5"], ["a", 30, ""]], unknown: ["DR Z"] });
+  eq.deepEqual(L.readBlock("JAN\t30\t31\tTOTAL\n\tSAT\tSUN\t\nDR B\tM5\t\t1\n\t\t\t\nDR A\t\tK2\t1\nDR Z\tX\tM5\t1", P, 30), { named: [[1, 30, "M5"], [0, 30, ""]], unknown: ["DR Z"] });
   eq.equal(L.readBlock("hello there", P, 31), null);
   eq.deepEqual(L.readBlock("\t", P, 31), { cells: [["", ""]] });
 });

@@ -18,14 +18,14 @@
 
   function blankState() {
     const people = [];
-    for (let i = 1; i <= 8; i++) people.push({ id: "s" + i, g: "spec", name: "DR SPECIALIST " + i, emp: "", gap: i === 4 });
-    for (let i = 1; i <= 6; i++) people.push({ id: "r" + i, g: "rmo", name: "DR MEDICAL OFFICER " + i, emp: "", gap: false });
+    for (let i = 1; i <= 8; i++) people.push({ id: "s" + i, g: "spec", name: "DR SPECIALIST " + i, emp: "", post: "", k: i > 4 ? "spec-2" : "spec-1" });
+    for (let i = 1; i <= 6; i++) people.push({ id: "r" + i, g: "rmo", name: "DR MEDICAL OFFICER " + i, emp: "", post: "", k: "rmo-1" });
     return {
       v: 1,
-      set: { theme: "blaze", font: "poppins", bold: true, showId: true },
+      set: { theme: "blaze", font: "poppins", bold: true, showId: true, cross: "row" },
       groups: [
-        { id: "spec", name: "Specialist", title: "MICU SPECIALIST ROSTER", m: 2, n: 2 },
-        { id: "rmo", name: "RMO", title: "MICU RMO ROSTER", m: 2, n: 1 },
+        { id: "spec", name: "Specialist", title: "MICU SPECIALIST ROSTER", m: 2, n: 2, pools: [{ id: "spec-1", name: "Senior Specialist", mark: "Sr" }, { id: "spec-2", name: "Junior Specialist", mark: "S" }] },
+        { id: "rmo", name: "RMO", title: "MICU RMO ROSTER", m: 2, n: 1, pools: [{ id: "rmo-1", name: "RMO", mark: "M" }] },
       ],
       people, months: {}, reqs: [],
     };
@@ -39,11 +39,24 @@
     const num = (x) => Math.max(0, Math.min(50, Math.round(+x) || 0));
     const b = blankState(), s = { v: 1, set: Object.assign(b.set), groups: [], people: [], months: {}, reqs: [] };
     if (o.set) for (const k of ["theme", "font"]) if (o.set[k]) s.set[k] = key(o.set[k]);
+    if (o.set && o.set.whyOut === false) s.set.whyOut = false;
     if (o.set) for (const k of ["bold", "showId"]) if (k in o.set) s.set[k] = !!o.set[k];
-    for (const g of o.groups) if (g && key(g.id)) s.groups.push({ id: key(g.id), name: str(g.name, 40), title: str(g.title, 90), m: num(g.m), n: num(g.n) });
+    if (o.set && o.set.cross === "mark") s.set.cross = "mark";
+    for (const g of o.groups) if (g && key(g.id)) s.groups.push({ id: key(g.id), name: str(g.name, 40), title: str(g.title, 90), m: num(g.m), n: num(g.n), pools: (Array.isArray(g.pools) ? g.pools : []).filter((k) => k && key(k.id)).map((k) => ({ id: key(k.id), name: str(k.name, 40), mark: str(k.mark, 4) })) });
     if (!s.groups.length) return null;
-    const person = (p) => ({ id: key(p.id), g: key(p.g), name: str(p.name, 60), emp: str(p.emp, 30), gap: !!p.gap });
+    const person = (p) => ({ id: key(p.id), g: key(p.g), name: str(p.name, 60), emp: str(p.emp, 30), post: str(p.post, 40), k: key(p.k), gap: !!p.gap });
     s.people = o.people.filter((p) => p && key(p.id)).map(person);
+    // Data from before pools: each blank line between names started a new pool.
+    const split = (list) => {
+      for (const g of s.groups) {
+        let i = 0; const a = list.filter((p) => p.g === g.id), old = a.some((p) => !g.pools.some((k) => k.id === p.k));
+        if (old || !g.pools.length) for (const p of a) { p.k = g.id + "-" + (i + 1); if (p.gap) i++; }
+        const n = new Set(a.map((p) => p.k)).size || 1;
+        for (let j = 1; j <= Math.max(1, i + 1); j++) { const id = g.id + "-" + j; if (g.pools.some((k) => k.id === id) || (g.pools.length && !a.some((p) => p.k === id))) continue; if (j > 1 && !a.some((p) => p.k === id)) continue; g.pools.push(g.id === "spec" && n === 2 && j < 3 ? { id, name: ["Senior Specialist", "Junior Specialist"][j - 1], mark: ["Sr", "S"][j - 1] } : { id, name: n > 1 ? g.name + " " + j : g.name, mark: g.id === "rmo" ? "M" : g.name.slice(0, 1).toUpperCase() }); }
+      }
+      for (const p of list) delete p.gap;
+    };
+    split(s.people);
     const grid = (src, ym, fn) => {
       const out = {}, n = daysIn(ym);
       for (const pid of Object.keys(src || {})) {
@@ -61,7 +74,10 @@
       m.mark = grid(a.mark, ym, (v) => (["blue", "green", "pink", "yellow"].includes(v) ? v : ""));
       for (const k of ["dir", "title"]) for (const g of Object.keys(a[k] || {})) m[k][key(g)] = str(a[k][g], k === "dir" ? 4000 : 120);
       for (const g of Object.keys(a.need || {})) m.need[key(g)] = { m: num(a.need[g].m), n: num(a.need[g].n) };
-      if (Array.isArray(a.roll)) m.roll = a.roll.filter((p) => p && key(p.id)).map(person);
+      m.work = grid(a.work, ym, (v) => (poolOf(s, v) ? key(v) : ""));
+      for (const k of Object.keys(a.extra || {})) if (poolOf(s, k) && Array.isArray(a.extra[k])) m.extra[k] = [...new Set(a.extra[k].map(key))].filter(Boolean);
+      for (const d of Object.keys(a.why || {})) if (+d >= 1 && +d <= daysIn(ym) && a.why[d]) m.why[+d] = str(a.why[d], 120);
+      if (Array.isArray(a.roll)) { m.roll = a.roll.filter((p) => p && key(p.id)).map(person); split(m.roll); }
       s.months[ym] = m;
     }
     for (const r of Array.isArray(o.reqs) ? o.reqs : []) {
@@ -71,17 +87,61 @@
     return s;
   }
   const days = (a, ym) => [...new Set((Array.isArray(a) ? a : []).map(Number))].filter((d) => Number.isInteger(d) && d >= 1 && d <= daysIn(ym)).sort((x, y) => x - y);
-  const newMonth = () => ({ cells: {}, lock: {}, mark: {}, dir: {}, title: {}, need: {} });
+  const newMonth = () => ({ cells: {}, lock: {}, mark: {}, dir: {}, title: {}, need: {}, work: {}, extra: {}, why: {} });
   const month = (s, ym) => s.months[ym] || newMonth();
   const monthRW = (s, ym) => s.months[ym] || (s.months[ym] = newMonth());
+  // Pools are the parts of one sheet (Senior Specialist, Junior Specialist, RMO).
+  const poolOf = (s, id) => { for (const g of s.groups) { const k = g.pools.find((x) => x.id === id); if (k) return { ...k, g: g.id }; } return null; };
   // A month whose name list was frozen keeps its own names and order.
-  const roll = (s, ym, g) => ((s.months[ym] || {}).roll || s.people).filter((p) => p.g === g);
+  const everyone = (s, ym) => (s.months[ym] || {}).roll || s.people;
+  function order(s, list, gid) {
+    const g = s.groups.find((x) => x.id === gid), at = (p) => Math.max(0, g ? g.pools.findIndex((k) => k.id === p.k) : 0);
+    return list.filter((p) => p.g === gid).map((p, i) => [p, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map((x) => x[0]);
+  }
+  const roll = (s, ym, gid) => order(s, everyone(s, ym), gid);
   const get = (s, ym, pid, d) => ((month(s, ym).cells[pid] || {})[d]) || "";
   const flag = (s, ym, k, pid, d) => ((month(s, ym)[k][pid] || {})[d]) || "";
   function put(s, ym, k, pid, d, v) {
     const m = monthRW(s, ym), row = m[k][pid] || (m[k][pid] = {});
     if (v) row[d] = v; else delete row[d];
     if (!Object.keys(row).length) delete m[k][pid];
+  }
+  // Duty in another pool: the pool's id, or "" when it is in the doctor's own pool.
+  function where(s, ym, p, d) { const w = flag(s, ym, "work", p.id, d); return w && w !== p.k && DUTY[get(s, ym, p.id, d)] && poolOf(s, w) ? w : ""; }
+  const homeOf = (s, ym, pid) => everyone(s, ym).find((p) => p.id === pid);
+  // The group a duty is counted for.
+  const group = (s, ym, p, d) => { const w = where(s, ym, p, d); return w ? poolOf(s, w).g : p.g; };
+
+  // The lines of a sheet from top to bottom. ex = the pool, when it is an added line for somebody from another pool.
+  function lines(s, ym, gid) {
+    const g = s.groups.find((x) => x.id === gid), home = roll(s, ym, gid), all = everyone(s, ym), N = daysIn(ym), out = [];
+    g.pools.forEach((k, i) => {
+      const a = home.filter((p) => p.k === k.id || (!i && !g.pools.some((x) => x.id === p.k))).map((p) => ({ ...p, ex: "" }));
+      if (s.set.cross === "row") {
+        const want = new Set(month(s, ym).extra[k.id] || []), row = month(s, ym).work;
+        for (const pid of Object.keys(row)) if (Object.keys(row[pid]).some((d) => +d <= N && row[pid][d] === k.id)) want.add(pid);
+        for (const p of all) if (want.has(p.id) && p.k !== k.id && (Object.keys(row[p.id] || {}).some((d) => where(s, ym, p, d) === k.id) || (month(s, ym).extra[k.id] || []).includes(p.id))) a.push({ ...p, ex: k.id });
+      }
+      if (a.length && out.length) out[out.length - 1].gap = true;
+      a.forEach((r) => out.push({ ...r, pool: k.id, gap: false }));
+    });
+    return out;
+  }
+  // What a line shows on a day. In "row" style a duty done elsewhere is shown on the added line only.
+  function val(s, ym, r, d) {
+    const v = get(s, ym, r.id, d), w = v && where(s, ym, r, d);
+    return r.ex ? (w === r.ex ? v : "") : w && s.set.cross === "row" ? "" : v;
+  }
+  const mark = (s, ym, r, d) => { const w = !r.ex && s.set.cross === "mark" && where(s, ym, r, d); return w ? poolOf(s, w).mark : ""; };
+  // Move a duty to another pool ("" = own pool). The added line stays, even when emptied, until it is removed.
+  function setWork(s, ym, pid, d, k) {
+    put(s, ym, "work", pid, d, k);
+    if (k) { const x = monthRW(s, ym).extra; if (!(x[k] || []).includes(pid)) x[k] = [...(x[k] || []), pid]; }
+  }
+  function setVal(s, ym, r, d, v) {
+    if (!v) { if (!val(s, ym, r, d)) return; for (const k of ["cells", "work", "lock"]) put(s, ym, k, r.id, d, ""); return; }
+    put(s, ym, "cells", r.id, d, v);
+    if (r.ex || s.set.cross === "row" || !DUTY[v]) setWork(s, ym, r.id, d, r.ex && DUTY[v] ? r.ex : "");
   }
   const need = (s, ym, g) => month(s, ym).need[g.id] || { m: g.m, n: g.n };
   const title = (s, ym, g) => month(s, ym).title[g.id] || `${g.title}, ${label(ym).toUpperCase()}`;
@@ -99,12 +159,12 @@
   }
   function cover(s, ym, g, d) {
     let m = 0, n = 0;
-    for (const p of roll(s, ym, g.id)) { const v = DUTY[get(s, ym, p.id, d)]; if (v) { m += v.day; n += v.night; } }
+    for (const p of everyone(s, ym)) { const v = DUTY[get(s, ym, p.id, d)]; if (v && group(s, ym, p, d) === g.id) { m += v.day; n += v.night; } }
     return { m, n };
   }
   function progress(s, ym, g) {
     const q = need(s, ym, g), N = daysIn(ym); let have = 0;
-    for (let d = 1; d <= N; d++) { const c = cover(s, ym, g, d); have += Math.min(c.m, q.m) + Math.min(c.n, q.n); }
+    for (let d = 1; d <= N; d++) { const c = cover(s, ym, g, d); have += month(s, ym).why[d] && c.m + c.n ? q.m + q.n : Math.min(c.m, q.m) + Math.min(c.n, q.n); }
     const all = N * (q.m + q.n);
     return all ? Math.floor((100 * have) / all) : 100;
   }
@@ -132,88 +192,24 @@
         if (c[k] === q[k]) continue;
         // Another group with extra people that day may be covering.
         const spare = s.groups.reduce((t, o) => t + (o.id === g.id ? 0 : cover(s, ym, o, d)[k] - need(s, ym, o)[k]), 0);
-        const diff = c[k] - q[k], ok = diff < 0 ? spare >= -diff : -spare >= diff;
-        out.push({ d, sev: ok || diff > 0 ? "soft" : "bad", kind: "cover", text: `${nm} has ${c[k]}, needs ${q[k]}` + (ok ? (diff < 0 ? " (covered by the other roster)" : " (covering the other roster)") : "") });
+        const diff = c[k] - q[k], why = diff < 0 && month(s, ym).why[d], ok = why ? false : diff < 0 ? spare >= -diff : -spare >= diff;
+        out.push({ d, sev: ok || why || diff > 0 ? "soft" : "bad", kind: "cover", less: diff < 0, why: why || "", text: `${nm} has ${c[k]}, needs ${q[k]}` + (why ? `: ${why}` : ok ? (diff < 0 ? " (covered by the other roster)" : " (covering the other roster)") : "") });
       }
       for (const p of roll(s, ym, g.id)) { const i = cellIssue(s, ym, p.id, d); if (i) out.push({ d, pid: p.id, sev: i.sev, kind: "person", text: `${p.name}: ${i.text}` }); }
     }
     return out;
   }
 
-  // ---------- automatic draft ----------
-  // Fills only empty cells. Placed duties and X stay. style: "12" | "fri" | "24" | "mix".
-  function draft(s, ym, g, style, rnd) {
-    rnd = rnd || Math.random;
-    const P = roll(s, ym, g.id), n = P.length, N = daysIn(ym), q = need(s, ym, g);
-    if (!n) return {};
-    const V = ["", "M5", "K2", "M11"], DAY = [0, 1, 0, 1], NIG = [0, 0, 1, 1], PTS = [0, 1, 1, 2];
-    const isFri = []; for (let d = 1; d <= N; d++) isFri[d] = dow(ym, d) === 5;
-    const pm = shift(ym, -1), nm = shift(ym, 1);
-    const free = [], A = [], next = [];
-    P.forEach((p, i) => {
-      free[i] = []; A[i] = [Math.max(0, V.indexOf(get(s, pm, p.id, daysIn(pm))))];
-      next[i] = Math.max(0, V.indexOf(get(s, nm, p.id, 1)));
-      for (let d = 1; d <= N; d++) { const v = get(s, ym, p.id, d); A[i][d] = Math.max(0, V.indexOf(v)); free[i][d] = !v && !reqOn(s, ym, p.id, d); }
-    });
-    const T = (N * (q.m + q.n)) / n;
-    const clash = (a, b) => (a && b ? (NIG[a] && DAY[b] ? 3000 : a === 3 && b === 2 ? 500 : 7) : 0);
-    function pc(i) {
-      const a = A[i]; let c = 0, pts = 0, m5 = 0, k2 = 0, m11 = 0, fri = 0, run = a[0] ? 1 : 0;
-      for (let d = 1; d <= N; d++) {
-        const v = a[d];
-        if (!v) { run = 0; continue; }
-        pts += PTS[v]; if (v === 1) m5++; else if (v === 2) k2++; else m11++;
-        if (isFri[d]) fri += PTS[v];
-        c += clash(a[d - 1], v); if (++run > 2) c += 45;
-        if (d > 2 && v === 3 && a[d - 2] === 3) c += 14;
-        if (free[i][d]) {
-          if (style === "12" && v === 3) c += 60;
-          if (style === "24" && v !== 3) c += 30;
-          if (style === "fri" && (v === 3) !== isFri[d]) c += 60;
-        }
-      }
-      c += clash(a[N], next[i]);
-      return c + 14 * (pts - T) * (pts - T) + 2 * (m5 - k2) * (m5 - k2) + 5 * m11 * m11 + 4 * fri * fri;
-    }
-    const cm = [], cn = [], dc = (m, k) => 2000 * (Math.abs(m - q.m) + Math.abs(k - q.n));
-    for (let d = 1; d <= N; d++) { cm[d] = cn[d] = 0; for (let i = 0; i < n; i++) { cm[d] += DAY[A[i][d]]; cn[d] += NIG[A[i][d]]; } }
-    const slots = []; for (let d = 1; d <= N; d++) for (let i = 0; i < n; i++) if (free[i][d]) slots.push([i, d]);
-    if (!slots.length) return {};
-    const cost = P.map((_, i) => pc(i)), IT = 220000; let tot = 0, best = Infinity, keep = null;
-    for (const c of cost) tot += c; for (let d = 1; d <= N; d++) tot += dc(cm[d], cn[d]);
-    for (let t = 0; t < IT; t++) {
-      const temp = 2500 * Math.pow(0.0004, t / IT), [i, d] = slots[(rnd() * slots.length) | 0], j = (rnd() * n) | 0, r = rnd();
-      const oi = A[i][d], oj = A[j][d]; let ni = oi, nj = oj;
-      if (r < 0.3 || j === i || !free[j][d]) { ni = (rnd() * 4) | 0; }
-      else if (r < 0.75) { ni = oj; nj = oi; }
-      else if (oi && oj && oi + oj === 3) { ni = 3; nj = 0; }
-      else if (oi + oj === 3) { ni = rnd() < 0.5 ? 1 : 2; nj = 3 - ni; }
-      else continue;
-      if (ni === oi && nj === oj) continue;
-      const m2 = cm[d] + DAY[ni] - DAY[oi] + DAY[nj] - DAY[oj], n2 = cn[d] + NIG[ni] - NIG[oi] + NIG[nj] - NIG[oj];
-      A[i][d] = ni; if (j !== i) A[j][d] = nj;
-      const ci = pc(i), cj = j !== i ? pc(j) : 0;
-      const delta = ci - cost[i] + (j !== i ? cj - cost[j] : 0) + dc(m2, n2) - dc(cm[d], cn[d]);
-      if (delta <= 0 || rnd() < Math.exp(-delta / temp)) {
-        cost[i] = ci; if (j !== i) cost[j] = cj; cm[d] = m2; cn[d] = n2; tot += delta;
-        if (t > IT * 0.6 && tot < best - 1e-6) { best = tot; keep = A.map((a) => a.slice()); }
-      } else { A[i][d] = oi; if (j !== i) A[j][d] = oj; }
-    }
-    const R = keep || A, out = {};
-    P.forEach((p, i) => { for (let d = 1; d <= N; d++) if (free[i][d] && R[i][d]) (out[p.id] = out[p.id] || {})[d] = V[R[i][d]]; });
-    return out;
-  }
-
   // ---------- copy and paste ----------
   // Reads a block copied from Excel, Sheets or this app (tab separated text).
-  // Returns { cells: [[code]] } to place at the chosen box, or { named: [[pid, day, code]], unknown: [names] }
+  // Returns { cells: [[code]] } to place at the chosen box, or { named: [[line, day, code]], unknown: [names] }
   // when the block brings its own dates and names. null = no duties in it.
   function readBlock(text, people, N) {
     const lines = String(text).replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n").slice(0, 200).map((l) => l.split("\t").slice(0, 80).map((c) => c.trim().replace(/^"(.*)"$/s, "$1").trim()));
     const code = (c) => { const t = c.toUpperCase().replace(/\s+/g, ""); return DUTY[t] || t === "X" ? t : ["", "OFF", "N/A", "NA", "-", "."].includes(t) ? "" : null; };
     const W = Math.max(...lines.map((l) => l.length)), R = lines.map((l) => Array.from({ length: W }, (_, i) => l[i] || ""));
     const norm = (t) => t.toUpperCase().replace(/[^\p{L}\p{N}]/gu, "");
-    const who = (row, end) => { for (let i = 0; i < end; i++) { const t = norm(row[i]); const p = t && people.find((x) => norm(x.name) === t || (x.emp && norm(x.emp) === t)); if (p) return p; } return null; };
+    const used = new Set(), who = (row, end) => { for (let i = 0; i < end; i++) { const t = norm(row[i]); if (!t) continue; const same = (x) => norm(x.name) === t || (x.emp && norm(x.emp) === t); let n = people.findIndex((x, j) => same(x) && !used.has(j)); if (n < 0) continue; used.add(n); return n; } return -1; };
     const dayOf = (c) => { const m = c.match(/^(\d{1,2})(?:[/.-]\d{1,2}[/.-]\d{2,4})?$/); return m ? +m[1] : 0; };
     if (!R.some((r) => r.some((c) => code(c)))) return R.some((r) => r.some((c) => code(c) === null)) ? null : { cells: R.map((r) => r.map(() => "")) };
     // A row of running dates: go by dates, and by names when they are there.
@@ -223,8 +219,8 @@
       const named = [], unknown = []; let hit = 0;
       for (const r of R.slice(h + 1)) {
         const p = who(r, a), lab = r.slice(0, a).find((c) => c);
-        if (!p) { if (lab && r.slice(a, b + 1).some((c) => code(c))) unknown.push(lab); continue; }
-        hit++; for (let i = a; i <= b; i++) { const d = dayOf(R[h][i]), v = code(r[i]); if (d <= N && v !== null) named.push([p.id, d, v]); }
+        if (p < 0) { if (lab && r.slice(a, b + 1).some((c) => code(c))) unknown.push(lab); continue; }
+        hit++; for (let i = a; i <= b; i++) { const d = dayOf(R[h][i]), v = code(r[i]); if (d <= N && v !== null) named.push([p, d, v]); }
       }
       if (hit) return { named, unknown };
     }
@@ -250,6 +246,6 @@
     } catch (e) { return null; }
   }
 
-  root.L = { DUTY, MON, DOW, pad, parse, ymOf, shift, daysIn, dow, label, uid, blankState, clean, days, newMonth, month, monthRW, roll, get, flag, put, need, title, reqOn, freeze, count, cover, progress, rest, cellIssue, issues, draft, rowOut, rowIn, readBlock, enc, dec };
+  root.L = { DUTY, MON, DOW, pad, parse, ymOf, shift, daysIn, dow, label, uid, blankState, clean, days, newMonth, month, monthRW, roll, everyone, order, poolOf, where, group, homeOf, lines, val, mark, setVal, setWork, get, flag, put, need, title, reqOn, freeze, count, cover, progress, rest, cellIssue, issues, rowOut, rowIn, readBlock, enc, dec };
   if (typeof module !== "undefined") module.exports = root.L;
 })(typeof window !== "undefined" ? window : globalThis);

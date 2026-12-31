@@ -2,7 +2,7 @@
 
 Makes monthly 12 and 24 hour duty rosters (M5 morning, K2 night, M11 24 hours, X day off asked for) for any number of teams. Works on phone and laptop, and offline after the first visit.
 
-- **Roster**: month sheet with dates, weekdays and totals (M11 counts as 2), checks for rest and cover, auto draft, undo.
+- **Roster**: month sheet with dates, weekdays and totals (M11 counts as 2), checks for rest and cover, undo. A duty done in another pool goes on an added line there, or gets a letter such as M11 (S).
 - **Copy**: choose boxes, rows or columns to copy, cut and paste, also to and from Excel (Ctrl+C, Ctrl+V on a laptop).
 - **Send blank**: a link with the blank roster. The other person places duties and sends a reply link.
 - **Requests**: a link where each doctor picks days off and sends a reply link.
