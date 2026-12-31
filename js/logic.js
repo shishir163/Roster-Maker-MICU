@@ -31,6 +31,13 @@
     };
   }
 
+  // A number as WhatsApp wants it: country code and digits. 01XXXXXXXXX is read as Bangladesh. "" when it cannot be a number.
+  function phone(t) {
+    let n = String(t == null ? "" : t).replace(/[\u09E6-\u09EF]/g, (c) => c.charCodeAt(0) - 0x9e6).replace(/\D/g, "").replace(/^00/, "");
+    if (/^01\d{9}$/.test(n)) n = "88" + n; else if (/^1[3-9]\d{8}$/.test(n)) n = "880" + n; else if (/^88001\d{9}$/.test(n)) n = "880" + n.slice(4);
+    return /^[1-9]\d{7,14}$/.test(n) ? n : "";
+  }
+
   // Turns anything read from storage, a backup file or a link into a safe, complete state (or null).
   function clean(o) {
     if (!o || typeof o !== "object" || !Array.isArray(o.groups) || !Array.isArray(o.people)) return null;
@@ -39,12 +46,14 @@
     const num = (x) => Math.max(0, Math.min(50, Math.round(+x) || 0));
     const b = blankState(), s = { v: 3, set: Object.assign(b.set), groups: [], people: [], months: {}, reqs: [] };
     if (o.set) for (const k of ["theme", "font"]) if (o.set[k]) s.set[k] = key(o.set[k]);
+    if (o.set && phone(o.set.me)) s.set.me = phone(o.set.me); // own WhatsApp number, for the replies
+    if (o.set && o.set.sr && o.set.sr.name) s.set.sr = { id: key(o.set.sr.id), name: str(o.set.sr.name, 60), ph: phone(o.set.sr.ph) }; // the one person who gets the full link
     if (o.set && o.set.whyOut === false) s.set.whyOut = false;
     if (o.set) for (const k of ["bold", "showId"]) if (k in o.set) s.set[k] = !!o.set[k];
     if (o.set && o.set.cross === "mark") s.set.cross = "mark";
     for (const g of o.groups) if (g && key(g.id)) s.groups.push({ id: key(g.id), name: str(g.name, 40), title: str(g.title, 90), m: num(g.m), n: num(g.n), pools: (Array.isArray(g.pools) ? g.pools : []).filter((k) => k && key(k.id)).map((k) => ({ id: key(k.id), name: str(k.name, 40), mark: str(k.mark, 4) })) });
     if (!s.groups.length) return null;
-    const person = (p) => ({ id: key(p.id), g: key(p.g), name: str(p.name, 60), emp: str(p.emp, 30), post: str(p.post, 40), k: key(p.k), gap: !!p.gap });
+    const person = (p) => ({ id: key(p.id), g: key(p.g), name: str(p.name, 60), emp: str(p.emp, 30), post: str(p.post, 40), k: key(p.k), gap: !!p.gap, ...(phone(p.ph) ? { ph: phone(p.ph) } : {}) });
     s.people = o.people.filter((p) => p && key(p.id)).map(person);
     // Data from before pools: each blank line between names started a new pool.
     const split = (list) => {
@@ -259,15 +268,28 @@
   const CH = { M5: "5", K2: "2", M11: "1", X: "X" }, HC = { 5: "M5", 2: "K2", 1: "M11", X: "X" };
   const rowOut = (row, N) => { let t = ""; for (let d = 1; d <= N; d++) t += CH[(row || {})[d]] || "."; return t.replace(/\.+$/, ""); };
   const rowIn = (t, N) => { const r = {}; String(t || "").slice(0, N).split("").forEach((c, i) => { if (HC[c]) r[i + 1] = HC[c]; }); return r; };
-  function enc(o) { let b = ""; for (const x of new TextEncoder().encode(JSON.stringify(o))) b += String.fromCharCode(x); return btoa(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  const b64 = (u) => { let b = ""; for (const x of u) b += String.fromCharCode(x); return btoa(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const unb64 = (t) => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  const enc = (o) => b64(new TextEncoder().encode(JSON.stringify(o)));
+  const thru = async (u, s) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(s)).arrayBuffer());
+  const good = (o) => (o && ["fill", "duty", "ask", "req"].includes(o.t) && /^\d{4}-(0[1-9]|1[0-2])$/.test(o.ym) ? o : null);
+  // The end of a link: "#z=" squeezed, or "#d=" plain when that is shorter or the browser is old.
+  async function pack(o) {
+    const d = "#d=" + enc(o);
+    try { const z = "#z=" + b64(await thru(new TextEncoder().encode(JSON.stringify(o)), new CompressionStream("deflate-raw"))); return z.length < d.length ? z : d; } catch (e) { return d; }
+  }
+  // Finds and opens a link inside any text, such as a whole WhatsApp message.
+  async function unpack(t) {
+    const m = String(t).match(/#z=([\w-]{1,40000})/); if (!m) return dec(t);
+    try { return good(JSON.parse(new TextDecoder().decode(await thru(unb64(m[1]), new DecompressionStream("deflate-raw"))))); } catch (e) { return null; }
+  }
   function dec(t) {
     try {
       const m = String(t).match(/#d=([\w-]+)/) || String(t).trim().match(/^([\w-]{12,})$/); if (!m) return null;
-      const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
-      return o && ["fill", "duty", "ask", "req"].includes(o.t) && /^\d{4}-(0[1-9]|1[0-2])$/.test(o.ym) ? o : null;
+      return good(JSON.parse(new TextDecoder().decode(unb64(m[1]))));
     } catch (e) { return null; }
   }
 
-  root.L = { DUTY, MON, DOW, pad, parse, ymOf, shift, daysIn, dow, label, uid, blankState, clean, days, newMonth, month, monthRW, roll, everyone, order, poolOf, where, group, homeOf, lines, val, code, tag, text, setVal, setWork, get, flag, put, need, title, reqOn, freeze, count, cover, progress, rest, cellIssue, issues, rowOut, rowIn, readBlock, enc, dec };
+  root.L = { DUTY, MON, DOW, pad, parse, ymOf, shift, daysIn, dow, label, uid, blankState, clean, days, newMonth, month, monthRW, roll, everyone, order, poolOf, where, group, homeOf, lines, val, code, tag, text, setVal, setWork, get, flag, put, need, title, reqOn, freeze, count, cover, progress, rest, cellIssue, issues, rowOut, rowIn, readBlock, enc, dec, pack, unpack, phone };
   if (typeof module !== "undefined") module.exports = root.L;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -65,3 +65,14 @@ test("an official X keeps its own colour, and only while it is an X", () => {
   L.setVal(s, ym, r, 5, "X"); eq.equal(L.code(s, ym, r, 5), "X");
   L.setVal(s, ym, r, 5, "Xo"); L.setVal(s, ym, r, 5, "M5"); L.setVal(s, ym, r, 5, "X"); eq.equal(L.code(s, ym, r, 5), "X");
 });
+
+test("links are squeezed, found inside a message, and old ones still open", async () => {
+  const o = { t: "ask", ym: "2027-01", p: [["A", Array.from({ length: 14 }, (_, i) => ["s" + i, "DR NAME " + i])]] }, z = await L.pack(o);
+  eq.ok(z.startsWith("#z=") && z.length < L.enc(o).length); eq.deepEqual(await L.unpack(`Hello\nhttps://x.test/${z}\nbye`), o);
+  eq.deepEqual(await L.unpack("https://x.test/#d=" + L.enc(o)), o); eq.equal(await L.unpack("#z=abc"), null); eq.equal(await L.unpack(await L.pack({ t: "bad", ym: "2027-01" })), null);
+});
+test("WhatsApp numbers", () => {
+  for (const n of ["01712345678", "+880 1712-345678", "8801712345678", "1712345678", "০১৭১২৩৪৫৬৭৮", "00880 1712345678", "+880 01712345678"]) eq.equal(L.phone(n), "8801712345678");
+  eq.equal(L.phone("+960 777 1234"), "9607771234"); for (const n of ["", "abc", "0171", null]) eq.equal(L.phone(n), "");
+  const s = L.blankState(); s.people[0].ph = "01712345678"; eq.equal(L.clean(s).people[0].ph, "8801712345678");
+});
