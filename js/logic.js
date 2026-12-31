@@ -47,7 +47,6 @@
     const b = blankState(), s = { v: 3, set: Object.assign(b.set), groups: [], people: [], months: {}, reqs: [] };
     if (o.set) for (const k of ["theme", "font"]) if (o.set[k]) s.set[k] = key(o.set[k]);
     if (o.set && phone(o.set.me)) s.set.me = phone(o.set.me); // own WhatsApp number, for the replies
-    if (o.set && o.set.sr && o.set.sr.name) s.set.sr = { id: key(o.set.sr.id), name: str(o.set.sr.name, 60), ph: phone(o.set.sr.ph) }; // the one person who gets the full link
     if (o.set && o.set.whyOut === false) s.set.whyOut = false;
     if (o.set) for (const k of ["bold", "showId"]) if (k in o.set) s.set[k] = !!o.set[k];
     if (o.set && o.set.cross === "mark") s.set.cross = "mark";

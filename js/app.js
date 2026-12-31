@@ -73,7 +73,7 @@
     r.dataset.theme = S.set.theme; r.dataset.font = S.set.font; r.dataset.weight = S.set.bold ? "bold" : "normal";
     const bg = getComputedStyle(r).getPropertyValue("--bg").trim(); $('meta[name="theme-color"]').content = bg;
     const open = S.reqs.filter((q) => !q.done).length;
-    if (guest) $("#app").innerHTML = guest.t === "ask" ? askView() : guestTop() + `<main class="wide">${sheetView()}</main>`;
+    if (guest) $("#app").innerHTML = guestTop() + `<main class="wide">${sheetView()}</main>`;
     else $("#app").innerHTML = `<header class="top"><div class="brand"><i class="logo gl m5"></i><b>Roster Maker</b></div><div class="tools">${icb("undo", "undo", "Undo", past.length ? "" : "disabled")}${icb("redo", "redo", "Redo", future.length ? "" : "disabled")}${cloud ? `<span id="cl">${cloudBtn()}</span>` : ""}${icb("settings", "gear", "Settings")}</div></header>
       <nav class="nav">${TABS.map(([k, t, i]) => `<button data-act="tab" data-v="${k}" ${ui.tab === k ? 'aria-current="page"' : ""}>${ic(i)}<span>${t}</span>${k === "reqs" && open ? `<em>${open}</em>` : ""}</button>`).join("")}</nav>
       <main class="${ui.tab === "sheet" ? "wide" : ""}">${{ home, sheet: sheetView, year: yearView, reqs: reqView, team: teamView }[ui.tab]()}</main>`;
@@ -97,15 +97,13 @@
         <div class="gfoot"><span>${pr[i] === 0 ? "Not started" : bad ? ic("warn") + plural(bad, "thing") + " to fix" : pr[i] >= 100 ? ic("ok") + "Ready to send" : "No clashes so far"}</span><span class="go">Open ${ic("right")}</span></div></button>`;
     }).join("");
     const on = S.groups.flatMap((g) => L.everyone(S, tm).filter((p) => L.group(S, tm, p, td) === g.id).map((p) => ({ p, g, v: L.get(S, tm, p.id, td) }))).filter((x) => DUTY[x.v] && (night ? DUTY[x.v].night : DUTY[x.v].day));
-    return `<section class="hero gl c3"><div>${monthNav()}<p>${all >= 100 ? "Every shift is covered." : all ? "of all shifts are covered so far." : "Nothing placed yet. Start with a roster below."}</p></div><div class="big">${all}<small>%</small></div><div class="bar"><i style="width:${all}%"></i></div></section>
+    return `<section class="hero gl c3"><div>${monthNav()}<p>${all >= 100 ? "Every shift is covered." : all ? "Shifts covered so far." : "Nothing placed yet. Start with a roster below."}</p></div><div class="big">${all}<small>%</small></div><div class="bar"><i style="width:${all}%"></i></div></section>
       <section class="gcards">${cards}</section>
       <section class="tiles">
-        <button class="tile gl k2" data-act="tab" data-v="reqs"><b>${open}</b><span>new ${open === 1 ? "request" : "requests"} from doctors</span></button>
-        ${cloud && cloud.st.email ? "" : `<button class="tile gl k2" data-act="shareAsk"><b>${ic("inbox")}</b><span>ask doctors: X and note only</span></button>`}
-        <button class="tile gl m5" data-act="shareFill"><b>${ic("star")}</b><span>senior link: can place everything</span></button>
-        <button class="tile gl m11" data-act="export"><b>${ic("out")}</b><span>send Excel, PDF, picture</span></button>
-        <button class="tile gl k2" data-act="phones"><b>${ic("chat")}</b><span>WhatsApp numbers</span></button>
-        <button class="tile gl k2" data-act="tab" data-v="year"><b>${L.parse(ym).y}</b><span>year calendar</span></button></section>
+        <button class="tile gl k2" data-act="tab" data-v="reqs"><b>${open}</b><span>New ${open === 1 ? "request" : "requests"} from doctors</span></button>
+        <button class="tile gl m5" data-act="shareFill"><b>${ic("link")}</b><span>Blank sheet link: can place everything</span></button>
+        <button class="tile gl m11" data-act="export"><b>${ic("out")}</b><span>Send Excel, PDF, picture</span></button>
+        <button class="tile gl k2" data-act="tab" data-v="year"><b>${L.parse(ym).y}</b><span>Year calendar</span></button></section>
       <div class="two"><section class="card"><h3>${night ? "On duty tonight" : "On duty now"} <small>${td} ${MON[L.parse(tm).m]}</small></h3>${on.length ? `<ul class="list">${on.map((x) => `<li>${chip(x.v)}<span>${esc(x.p.name)}</span><small>${esc(x.g.name)}</small></li>`).join("")}</ul>` : `<p class="mute">No roster is placed for ${MON[L.parse(tm).m]} yet.</p>`}</section>
       ${S.groups.map((g) => `<section class="card"><h3>${esc(g.name)} balance <small>${L.label(ym)}</small></h3>${balance(ym, g)}</section>`).join("")}</div>
       ${reqs.length ? `<section class="card"><h3>Requests for ${L.label(ym)}</h3>${reqList(reqs)}</section>` : ""}`;
@@ -137,15 +135,15 @@
     const is = L.issues(S, ym, g), placed = people.some((p) => m.cells[p.id]);
     const pal = ui.mode ? `<div class="pal two-row" role="toolbar" aria-label="Copy and paste"><div class="ptop"><span id="rinfo">${rngText()}</span>${btn("copyTable", "Copy with names")}</div>${[["copy", "Copy", "m5"], ["cut", "Cut", "k2"], ["pasteHere", "Paste", "m11"], ["rngClear", "Clear", "er"], ["selMode", "Done", "er"]].map(([a, t, c]) => `<button class="gl ${c}" data-act="${a}">${t}</button>`).join("")}</div>`
       : `<div class="pal" role="toolbar" aria-label="Duty to place">${CODES.map((k) => `<button class="gl ${k.toLowerCase()}" data-act="brush" data-v="${k}" aria-pressed="${ui.brush === k}">${k}</button>`).join("")}${XS.map(([k, t]) => `<button class="gl ${xc(k)}" data-act="brush" data-v="${k}" aria-pressed="${ui.brush === k}">X<small>${t}</small></button>`).join("")}<button class="gl er" data-act="brush" data-v="-" aria-pressed="${ui.brush === "-"}">Erase</button><button class="gl er" data-act="selMode">Copy</button></div>`;
-    return `${guest ? `${guest.sn ? `<p class="full1">${ic("star")}<span><b>Full roster link, only for ${esc(guest.sn)}.</b> You can place M5, K2, M11 and X for everybody.</span></p>` : ""}${S.groups.length > 1 && guest.sn ? `<div class="bar1">${groupSeg()}</div>` : ""}` : `<div class="bar1">${monthNav()}${groupSeg()}</div>
-      <div class="acts">${btn("export", "Excel, PDF", { i: "out", c: "gl m11" })}${btn("shareFill", "Senior link", { i: "star" })}${btn("sheetMore", "More", { i: "more" })}</div>`}
+    return `${guest ? `<p class="full1">${ic("star")}<span><b>Blank sheet for ${L.label(ym)}.</b> You can place M5, K2, M11 and X for everybody. Then press Send back.</span></p>${S.groups.length > 1 ? `<div class="bar1">${groupSeg()}</div>` : ""}` : `<div class="bar1">${monthNav()}${groupSeg()}</div>
+      <div class="acts">${btn("export", "Excel, PDF", { i: "out", c: "gl m11" })}${btn("shareFill", "Blank sheet link", { i: "link" })}${btn("sheetMore", "More", { i: "more" })}</div>`}
       <h1 class="stitle">${guest ? esc(L.title(S, ym, g)) : `<button data-act="editTitle" title="Change the title">${esc(L.title(S, ym, g))}</button>`}</h1>
       ${m.roll && !guest ? `<div class="note">This month keeps the names it was made with. ${btn("unfreeze", "Use the present doctors list")}</div>` : ""}
       ${people.length ? `<div class="scroll" id="scroll" tabindex="0" aria-label="Roster sheet"><table class="sheet"><thead>${head}</thead><tbody>${body}${cv("m", "Morning")}${cv("n", "Night")}</tbody></table></div>` : `<div class="card empty"><p>No doctors in this roster yet.</p>${btn("addPerson", "Add doctor", { i: "plus", c: "gl m5" })}</div>`}
       ${pal}<p class="hint">${ui.mode ? "Tap a box, then the last box of the block. Tap a name for its row, a date for its column." : ui.brush ? `Tap the boxes to ${ui.brush === "-" ? "empty them" : "place " + (ui.brush === "Xo" ? "an official X" : ui.brush === "X" ? "a personal X" : ui.brush)}. Tap the button again to stop.` : "Choose a duty below, then tap the boxes. Or tap one box to pick its duty."}</p>
       ${guest ? "" : `<div class="two"><section class="card"><h3>Directions under the sheet</h3><textarea id="dir" data-in="dir" rows="5" placeholder="Written under the table in Excel, PDF and picture">${esc(m.dir[g.id] || "")}</textarea>${prevDir(g) ? btn("copyDir", "Copy from last month") : ""}
       <h3 class="xh">What each X is for</h3>${XS.map(([k, t]) => `<label class="xn"><b class="chip ${xc(k)}">X</b><textarea data-in="xn" data-k="${k === "X" ? "p" : "o"}" rows="2" maxlength="1500" aria-label="${t} X" placeholder="${k === "X" ? "Personal: leave, exam" : "Official: training, conference"}">${esc((m.xn[g.id] || {})[k === "X" ? "p" : "o"] || "")}</textarea></label>`).join("")}</section>
-      <section class="card"><h3>To check <small>${is.length || "nothing"}</small></h3>${!placed ? '<p class="mute">Checks appear once duties are placed.</p>' : is.length ? `<ul class="list chk">${is.slice(0, 60).map((x) => `<li class="${x.sev}"><button data-act="goto" data-d="${x.d}" data-p="${x.pid || ""}"><b>${x.d}</b><span>${esc(x.text)}</span></button>${x.less ? `<button class="whyb" data-act="day" data-d="${x.d}">${x.why ? "Edit" : "Add reason"}</button>` : ""}</li>`).join("")}</ul>` : `<p>${ic("ok")} Every shift is covered and everybody has rest.</p>`}</section></div>`}`;
+      <section class="card"><h3>To check <small>${is.length || "Nothing"}</small></h3>${!placed ? '<p class="mute">Checks appear once duties are placed.</p>' : is.length ? `<ul class="list chk">${is.slice(0, 60).map((x) => `<li class="${x.sev}"><button data-act="goto" data-d="${x.d}" data-p="${x.pid || ""}"><b>${x.d}</b><span>${esc(x.text)}</span></button>${x.less ? `<button class="whyb" data-act="day" data-d="${x.d}">${x.why ? "Edit" : "Add reason"}</button>` : ""}</li>`).join("")}</ul>` : `<p>${ic("ok")} Every shift is covered and everybody has rest.</p>`}</section></div>`}`;
   }
   const XS = [["X", "Personal"], ["Xo", "Official"]], xc = (k) => (k === "Xo" ? "x xo" : "x");
   const prevDir = (g) => { const d = L.month(S, L.shift(ui.ym, -1)).dir[g.id]; return !L.month(S, ui.ym).dir[g.id] && d; };
@@ -289,7 +287,7 @@
         else if (used) { const v = L.cover(S, ym, g, d); k = v.m >= q.m && v.n >= q.n ? "full" : v.m + v.n ? "part" : ""; }
         c += `<i class="${k}${L.dow(ym, d) === 5 ? " f" : ""}${ym === today() && d === now().getDate() ? " now" : ""}">${d}</i>`;
       }
-      return `<button class="mini" data-act="openMonth" data-v="${ym}"><b>${name}<small>${used ? pr + "%" : "empty"}</small></b><span class="cal">${"SMTWTFS".split("").map((x, j) => `<u${j === 5 ? ' class="f"' : ""}>${x}</u>`).join("")}${c}</span></button>`;
+      return `<button class="mini" data-act="openMonth" data-v="${ym}"><b>${name}<small>${used ? pr + "%" : "Empty"}</small></b><span class="cal">${"SMTWTFS".split("").map((x, j) => `<u${j === 5 ? ' class="f"' : ""}>${x}</u>`).join("")}${c}</span></button>`;
     }).join("");
     const tot = people.map((p) => { const t = { M5: 0, K2: 0, M11: 0, total: 0, fri: 0 }; for (let i = 0; i < 12; i++) { const c = L.count(S, L.ymOf(y, i), p.id); for (const k in t) t[k] += c[k]; } return [p, t]; });
     return `<div class="bar1"><div class="mnav">${icb("mon", "left", "Previous year", 'data-v="-12"')}<span class="mname">${y}</span>${icb("mon", "right", "Next year", 'data-v="12"')}</div>${groupSeg()}</div>
@@ -304,15 +302,15 @@
   function reqView() {
     const a = S.reqs.filter((r) => !r.hid).sort((x, y) => x.done - y.done || y.ym.localeCompare(x.ym) || y.at - x.at);
     return `<section class="hero gl c2"><div><h1>Requests</h1><p>Doctors mark X on the days they need off and write notes. They cannot place duties. This is for ${L.label(ui.ym)}.</p></div></section>
-      <div class="acts">${cloud && cloud.st.email ? "" : btn("shareAsk", "Ask doctors", { i: "chat", c: "gl m11" })}${btn("newReq", "Write one yourself", { i: "plus", c: "gl m5" })}${btn("paste", "Paste a reply link", { i: "inbox" })}</div>
+      <div class="acts">${btn("newReq", "Write one yourself", { i: "plus", c: "gl m5" })}${btn("paste", "Paste a reply link", { i: "inbox" })}</div>
       ${strangers().map((q) => { const g = L.guess(S, q.name), f = S.people.filter((p) => !p.emp); return `<section class="card"><h3>Who is ${esc(q.name)}?</h3><p class="mute">This doctor sent a request in the MICU Roster app with ID ${esc(q.emp)}. Choose the name here once, and the ID is saved.</p><div class="acts"><select id="who-${esc(q.emp)}" aria-label="Doctor"><option value="">Choose</option>${f.map((p) => `<option value="${p.id}" ${g === p ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>${btn("whoIs", "Save", { c: "gl m5", d: `data-v="${esc(q.emp)}"` })}</div></section>`; }).join("")}
-      <section class="card">${a.length ? reqList(a) : `<p class="mute">${cloud ? "No requests yet. Doctors send them in the MICU Roster app: Roster, Notes, Roster request. They arrive here by themselves." : "No requests yet. Press Ask doctors and send the link on WhatsApp. Open the reply link you get back, or paste the whole message here."}</p>`}</section>`;
+      <section class="card">${a.length ? reqList(a) : `<p class="mute">No requests yet. Doctors send them in the MICU Roster app: Roster, Notes, Roster request. They arrive here by themselves.</p>`}</section>`;
   }
 
   // ---------- doctors ----------
   function teamView() {
     return `<section class="hero gl c1"><div><h1>Doctors</h1><p>Change names, IDs, posts and serial any time. Past months keep the names they were made with.</p></div></section>
-      <div class="acts">${btn("phones", "WhatsApp numbers", { i: "chat" })}</div>${postCount()}
+      ${postCount()}
       ${S.groups.map((g) => { const a = L.order(S, S.people, g.id); return `<section class="card"><div class="ch"><h3>${esc(g.name)} <small>${a.length}</small></h3>${btn("addPerson", "Add doctor", { i: "plus", c: "gl m5", d: `data-g="${g.id}"` })}</div>
         ${g.pools.map((k) => `<div class="poolh"><b>${esc(k.name)}</b>${icb("editPool", "more", "Edit " + esc(k.name), `data-v="${k.id}"`)}</div><ol class="team">${a.filter((p) => p.k === k.id).map((p) => { const i = a.indexOf(p); return `<li><span class="no">${i + 1}</span><input data-in="name" data-p="${p.id}" id="n-${p.id}" value="${esc(p.name)}" aria-label="Name" maxlength="60"><input class="emp" data-in="emp" data-p="${p.id}" id="e-${p.id}" value="${esc(p.emp)}" placeholder="ID" aria-label="ID" maxlength="30"><span class="mv">${icb("move", "up", "Move up", `data-p="${p.id}" data-v="-1" ${i ? "" : "disabled"}`)}${icb("move", "down", "Move down", `data-p="${p.id}" data-v="1" ${i < a.length - 1 ? "" : "disabled"}`)}${icb("editPerson", "more", "More for " + esc(p.name), `data-v="${p.id}"`)}</span><button class="post" data-act="editPerson" data-v="${p.id}">${p.post ? esc(p.post) : "Set post"}</button></li>`; }).join("") || '<li class="mute none">Nobody here yet</li>'}</ol>`).join("")}
         <button class="need" data-act="editGroup" data-v="${g.id}">Each day: <b>${g.m}</b> morning, <b>${g.n}</b> night <u>Change</u></button></section>`; }).join("")}
@@ -360,16 +358,15 @@
     },
     // A link that a guest sends back.
     link: ({ url, title, text, msg }) => [title, `<p class="sub">${text}</p><div class="acts">${waBtn(guest && guest.me, msg, "Send on WhatsApp")}${btn("copyLink", "Copy link", { i: "link" })}</div>${linkBox(url)}`],
-    full: ({ url, sr, text }) => ["Senior link", `<p class="full1">${ic("star")}<span><b>Special link for ${esc(sr.name)}.</b> It can place M5, K2, M11 and X for everybody. Do not send it to a group.</span></p><p class="sub">${L.label(ui.ym)}, all rosters. Only a blank sheet with the names goes out. Nothing you have placed is in it.</p><div class="acts">${waBtn(sr.ph, text, `Send to ${esc(sr.name)}`)}${btn("copyLink", "Copy link", { i: "link" })}</div>${sr.ph ? "" : '<p class="note">No WhatsApp number is saved for this person, so WhatsApp will ask who to send it to.</p>'}${linkBox(url)}${btn("setSenior", "Change person or number")}`],
-    senior: () => { const x = senior() || {}, on = x.id || (x.name ? "+" : ""); return ["Who gets the senior link?", `<p class="sub">One fixed person. That link can place M5, K2, M11 and X for everybody.</p><label class="field"><span>Person</span><select id="sp" data-in="senior"><option value="">Choose</option>${S.groups.map((g) => `<optgroup label="${esc(g.name)}">${L.order(S, S.people, g.id).map((p) => `<option value="${p.id}" ${p.id === on ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</optgroup>`).join("")}<option value="+" ${on === "+" ? "selected" : ""}>Somebody not on the roster</option></select></label><div id="snl" ${on === "+" ? "" : "hidden"}>${F("sn", "Name", on === "+" ? x.name : "", { x: 'maxlength="60"' })}</div>${F("sw", "WhatsApp number", x.ph ? "+" + x.ph : "", { type: "tel", x: 'maxlength="24" placeholder="01XXXXXXXXX"' })}${btn("saveSenior", "Save and make the link", { c: "gl m5" })}`]; },
-    ask: ({ url, own, text }) => ["Ask doctors", `<p class="sub">For ${L.label(ui.ym)}. With these links a doctor can only mark X and write a note.</p><h4>One link for the group</h4><div class="acts">${waBtn("", text, "Send to group")}${btn("copyLink", "Copy link", { i: "link" })}</div>${linkBox(url)}<h4>Or to each doctor</h4><ul class="list ph">${S.groups.flatMap((g) => L.roll(S, ui.ym, g.id)).map((p) => { const q = S.people.find((x) => x.id === p.id) || p; return own[p.id] ? `<li><span>${esc(p.name)}</span>${q.ph ? waBtn(q.ph, own[p.id], "Send") : btn("phones", "Add number", { d: `data-v="${p.id}"` })}</li>` : ""; }).join("")}</ul>`],
-    phones: () => ["WhatsApp numbers", `<p class="sub">Kept only ${cloud && cloud.st.email ? "in your account" : "in this browser"} and in your backup file. Numbers starting with 01 are read as Bangladesh. For another country, write its code first.</p><label class="phr"><span><b>Your own number</b><small>Replies come here. It is inside the links you send.</small></span><input type="tel" data-in="ph" data-p="" value="${S.set.me ? "+" + S.set.me : ""}" placeholder="01XXXXXXXXX" maxlength="24"></label>${S.groups.map((g) => `<h4>${esc(g.name)}</h4>${L.order(S, S.people, g.id).map((p) => `<label class="phr"><span>${esc(p.name)}</span><input type="tel" data-in="ph" data-p="${p.id}" value="${p.ph ? "+" + p.ph : ""}" placeholder="01XXXXXXXXX" maxlength="24"></label>`).join("")}`).join("")}<div class="acts">${btn("close", "Done", { c: "gl m5" })}</div>`],
+    full: ({ url, text }) => { const a = S.groups.map((g) => [g, L.order(S, S.people, g.id).filter((p) => p.ph)]).filter((x) => x[1].length); return ["Blank sheet link", `<p class="sub">${L.label(ui.ym)}, all rosters. Whoever opens it can place M5, K2, M11 and X for everybody and send it back to you. Only a blank sheet with the names goes out, nothing you have placed.</p>${a.length ? `<label class="field"><span>Send to</span><select id="to" data-in="to"><option value="">Choose in WhatsApp</option>${a.map(([g, b]) => `<optgroup label="${esc(g.name)}">${b.map((p) => `<option value="${p.ph}">${esc(p.name)}</option>`).join("")}</optgroup>`).join("")}</select></label>` : ""}<div class="acts">${waBtn("", text, "Send on WhatsApp")}${btn("copyLink", "Copy link", { i: "link" })}</div>${linkBox(url)}`]; },
+    back: () => ["Send back", `<p class="sub">Write your name, so the person who makes the roster knows who sent it.</p>${F("bn", "Your name", guest.sn, { x: 'maxlength="60" autocomplete="name"' })}${btn("backGo", "Next", { c: "gl m5" })}`],
+    phones: () => ["WhatsApp numbers", `<p class="sub">Kept only ${cloud && cloud.st.email ? "in your account" : "in this browser"} and in your backup file. Numbers starting with 01 are read as Bangladesh. For another country, write its code first.</p><label class="phr"><span><b>Your own number</b><small>Sheets sent back come here. It is inside the links you send.</small></span><input type="tel" data-in="ph" data-p="" value="${S.set.me ? "+" + S.set.me : ""}" placeholder="01XXXXXXXXX" maxlength="24"></label>${S.groups.map((g) => `<h4>${esc(g.name)}</h4>${L.order(S, S.people, g.id).map((p) => `<label class="phr"><span>${esc(p.name)}</span><input type="tel" data-in="ph" data-p="${p.id}" value="${p.ph ? "+" + p.ph : ""}" placeholder="01XXXXXXXXX" maxlength="24"></label>`).join("")}`).join("")}<div class="acts">${btn("close", "Done", { c: "gl m5" })}</div>`],
     ready: ({ f, saved }) => ["Send on WhatsApp", `<p>${saved ? `${f.length > 1 ? "The files are" : `<b>${esc(f[0].name)}</b> is`} saved on this device. This browser cannot hand ${f.length > 1 ? "them" : "it"} to WhatsApp, so open WhatsApp, choose the group and attach ${f.length > 1 ? "them" : "it"} there.` : "The file is ready. Press Send, then choose WhatsApp and the group."}</p><div class="acts">${saved ? "" : btn("sendReady", "Send", { i: "chat", c: "gl wa" })}<a class="btn ${saved ? "gl wa" : ""}" target="_blank" rel="noopener" href="https://wa.me/">${ic("chat")}<span>Open WhatsApp</span></a></div>`],
     paste: () => ["Paste a reply link", `<p class="sub">Paste the link here, or the whole WhatsApp message.</p>${F("pst", "Link", "", { area: 1 })}${btn("readPaste", "Open it", { c: "gl m5" })}`],
     take: ({ o, a, b }) => o.t === "req" ? ["New request", `<p><b>${esc(a)}</b> for ${L.label(o.ym)}</p><p>Days off: <b>${o.days.join(", ") || "none"}</b></p>${o.note ? `<p class="note">${esc(o.note)}</p>` : ""}<div class="acts">${btn("takeIt", "Add request", { c: "gl m5" })}${btn("close", "Not now")}</div>`]
       : ["Duties received", `<p>${plural(a, "duty box").replace("boxs", "boxes")} for ${L.label(o.ym)}${o.sn ? `, from <b>${esc(String(o.sn).slice(0, 60))}</b>` : ""}.</p>${b ? `<p class="note bad">${b} of them replace something you already placed.</p>` : ""}<p class="mute">They will be locked, so they cannot be changed by mistake.</p><div class="acts">${btn("takeIt", "Place them", { c: "gl m5" })}${btn("close", "Not now")}</div>`],
     req: ({ pid, days, ym }) => ["Write a request", `<label class="field"><span>Doctor</span><select id="rp"><option value="">General note</option>${S.groups.map((g) => `<optgroup label="${esc(g.name)}">${S.people.filter((p) => p.g === g.id).map((p) => `<option value="${p.id}" ${p.id === pid ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</optgroup>`).join("")}</select></label><p class="sub">Days off in ${L.label(ym)}</p>${dayGrid(ym, days)}${F("rn", "Note", ui.draftNote || "", { area: 1 })}${btn("saveReq", "Save request", { c: "gl m5" })}`],
-    person: ({ p, isNew }) => [isNew ? "Add doctor" : "Edit doctor", `${F("pn", "Name", p.name, { x: 'maxlength="60"' })}${F("pe", "ID", p.emp, { x: 'maxlength="30"' })}${F("pw", "WhatsApp number", p.ph ? "+" + p.ph : "", { type: "tel", x: 'maxlength="24" placeholder="01XXXXXXXXX"' })}<label class="field"><span>Post</span><select id="po" data-in="post"><option value="">Not set</option>${postsIn().map((t) => `<option ${t === p.post ? "selected" : ""}>${esc(t)}</option>`).join("")}<option value="+">Another post</option></select></label><label class="field" id="pxl" hidden><span>Name of the post</span><input id="px" maxlength="40"></label><label class="field"><span>Place on the roster</span><select id="pg">${poolOpts(p.k)}</select></label><div class="acts">${btn("savePerson", "Save", { c: "gl m5" })}${isNew ? "" : btn("delPerson", "Delete doctor", { c: "danger" })}</div>`],
+    person: ({ p, isNew }) => [isNew ? "Add doctor" : "Edit doctor", `${F("pn", "Name", p.name, { x: 'maxlength="60"' })}${F("pe", "ID", p.emp, { x: 'maxlength="30"' })}<label class="field"><span>Post</span><select id="po" data-in="post"><option value="">Not set</option>${postsIn().map((t) => `<option ${t === p.post ? "selected" : ""}>${esc(t)}</option>`).join("")}<option value="+">Another post</option></select></label><label class="field" id="pxl" hidden><span>Name of the post</span><input id="px" maxlength="40"></label><label class="field"><span>Place on the roster</span><select id="pg">${poolOpts(p.k)}</select></label><div class="acts">${btn("savePerson", "Save", { c: "gl m5" })}${isNew ? "" : btn("delPerson", "Delete doctor", { c: "danger" })}</div>`],
     del: ({ p }) => { const a = Object.keys(S.months).filter((ym) => ym >= today() && S.months[ym].cells[p.id]).sort(); return [`Delete ${p.name}?`, `<p class="sub">Past months stay as they are.</p><div class="stack"><button class="opt" data-act="delNow" data-v="all"><b>Remove now</b><small>${a.length ? "Also clears duties in " + a.map(L.label).join(", ") : "Not on any present or coming roster"}</small></button>${a.length ? `<button class="opt" data-act="delNow" data-v="keep"><b>Keep in ${L.label(a[a.length - 1])} and before</b><small>Leaves from ${L.label(L.shift(a[a.length - 1], 1))}</small></button>` : ""}${btn("close", "Cancel")}</div>`]; },
     group: ({ g, isNew }) => { const q = isNew ? g : L.need(S, ui.ym, g); return [isNew ? "Add roster" : `${g.name} roster`, `${F("gn", "Name", g.name)}${F("gt", "Sheet title", g.title)}<div class="pair">${F("gm", "Morning, each day", q.m, { type: "number", x: 'min="0" max="50" inputmode="numeric"' })}${F("gk", "Night, each day", q.n, { type: "number", x: 'min="0" max="50" inputmode="numeric"' })}</div>${isNew ? "" : `<label class="check"><input type="checkbox" id="go"> Use these numbers only for ${L.label(ui.ym)}</label>`}<p class="mute">M11 counts in both morning and night.</p>${isNew ? "" : btn("addPool", "Add a part to this sheet", { i: "plus" })}<div class="acts">${btn("saveGroup", "Save", { c: "gl m5" })}${isNew || S.groups.length < 2 ? "" : btn("delGroup", "Delete roster", { c: "danger" })}</div>`]; },
     pool: ({ k, g, isNew }) => [isNew ? "Add a part" : k.name, `<p class="sub">A part of the ${esc(g.name)} sheet, with a blank line before the next one.</p>${F("kn", "Name", k.name, { x: 'maxlength="40"' })}<div class="acts">${btn("savePool", "Save", { c: "gl m5" })}${isNew || g.pools.length < 2 ? "" : btn("delPool", "Delete part", { c: "danger" })}</div>`],
@@ -380,7 +377,7 @@
     settings: () => ["Settings", `<h4>Theme</h4><div class="themes">${THEMES.map(([k, t, c]) => `<button data-act="theme" data-v="${k}" aria-pressed="${S.set.theme === k}"><span>${c.split(",").map((x) => `<i style="background:${x}"></i>`).join("")}</span>${t}</button>`).join("")}</div>
       <h4>Font</h4><div class="seg">${FONTS.map(([k, t]) => `<button data-act="font" data-v="${k}" style="font-family:${t}" aria-selected="${S.set.font === k}">${t}</button>`).join("")}</div><div class="seg">${[["", "Normal"], ["1", "Bold"]].map(([k, t]) => `<button data-act="weight" data-v="${k}" aria-selected="${S.set.bold === !!k}">${t}</button>`).join("")}</div>
       <label class="check"><input type="checkbox" data-in="showId" id="sid" ${S.set.showId ? "checked" : ""}> Show IDs on the sheet and in files</label><label class="check"><input type="checkbox" data-in="whyOut" id="wo" ${S.set.whyOut === false ? "" : "checked"}> Print the reasons for short days under the sheet</label>
-      ${cloud ? `<h4>Phone and laptop</h4><p class="mute">${cloud.st.email ? `Signed in as ${esc(cloud.st.email)}. ${CL[cloud.st.mode][0]}.` : "Sign in to have the same roster on every device."}</p><div class="acts">${btn("online", cloud.st.email ? "Account" : "Sign in", { i: "cloud", c: "gl m5" })}</div>` : ""}<h4>Backup</h4><p class="mute">${cloud ? "A file with all rosters, to keep in a safe place." : "The rosters are kept in this browser only. Use a backup file to move them to your other device."}</p><div class="acts">${btn("backup", "Download backup", { c: "gl m5" })}<label class="btn"><span>Open backup</span><input type="file" id="file" data-in="restore" accept=".json,application/json" hidden></label></div>`],
+      ${cloud ? `<h4>Phone and laptop</h4><p class="mute">${cloud.st.email ? `Signed in as ${esc(cloud.st.email)}. ${CL[cloud.st.mode][0]}.` : "Sign in to have the same roster on every device."}</p><div class="acts">${btn("online", cloud.st.email ? "Account" : "Sign in", { i: "cloud", c: "gl m5" })}</div>` : ""}<h4>WhatsApp numbers</h4><p class="mute">Yours, so sheets come back to you, and those of the doctors you send links to.</p><div class="acts">${btn("phones", "Numbers", { i: "chat" })}</div><h4>Backup</h4><p class="mute">${cloud ? "A file with all rosters, to keep in a safe place." : "The rosters are kept in this browser only. Use a backup file to move them to your other device."}</p><div class="acts">${btn("backup", "Download backup", { c: "gl m5" })}<label class="btn"><span>Open backup</span><input type="file" id="file" data-in="restore" accept=".json,application/json" hidden></label></div>`],
     online: ({ out }) => {
       const st = cloud.st, how = CL[st.mode][0];
       if (st.mode === "choose") return ["Two different rosters", `<p>This device has one roster and your online account has another. Which one do you want to keep everywhere? The other one will be replaced.</p><div class="acts">${btn("backup", "First save this device's roster as a file", { i: "out" })}</div><div class="stack"><button class="opt" data-act="cloudPick" data-v="1"><b>Keep the online roster</b><small>This device gets what is online</small></button><button class="opt" data-act="cloudPick" data-v=""><b>Keep this device's roster</b><small>It replaces what is online</small></button></div>`];
@@ -405,28 +402,19 @@
   const waUrl = (ph, text) => `https://wa.me/${ph || ""}?text=${encodeURIComponent(text)}`;
   const waBtn = (ph, text, lab) => `<a class="btn gl wa" target="_blank" rel="noopener" href="${esc(waUrl(ph, text))}">${ic("chat")}<span>${lab || "WhatsApp"}</span></a>`;
   const some = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v && (typeof v !== "object" || Object.keys(v).length)));
-  const senior = () => { const x = S.set.sr, p = x && x.id && S.people.find((y) => y.id === x.id); return x && x.id && !p ? null : p ? { id: p.id, name: p.name, ph: p.ph || "" } : x || null; };
 
-  // The special link carries only the names, never what is already on the sheet. One fixed person can place M5, K2, M11 and X for everybody, in every roster.
+  // The link carries only the names, never what is already on the sheet. Whoever gets it can place M5, K2, M11 and X for everybody, in every roster.
   async function shareFill() {
-    const sr = senior(); if (!sr) return openModal("senior");
     const ym = ui.ym, all = L.everyone(S, ym);
     const url = await linkTo(some({
-      t: "fill", ym, g: G().id, sn: sr.name, me: S.set.me, cr: S.set.cross === "mark" && "mark", set: S.set.theme !== "blaze" && S.set.theme,
+      t: "fill", ym, g: G().id, me: S.set.me, cr: S.set.cross === "mark" && "mark", set: S.set.theme !== "blaze" && S.set.theme,
       gs: S.groups.map((g) => { const q = L.need(S, ym, g); return [g.id, g.name, q.m, q.n, g.pools.map((k) => [k.id, k.name, all.filter((p) => p.g === g.id && L.roll(S, ym, g.id).includes(p) && p.k === k.id).map((p) => [p.id, p.name])]), L.title(S, ym, g)]; }),
     }));
-    openModal("full", { url, sr, text: `Full roster link for ${sr.name}, ${L.label(ym)}. It is only for you: you can place M5, K2, M11 and X for everybody, then press Send back.\n${url}` });
-  }
-  // The usual link: a doctor can only mark X on own days and write a note.
-  async function shareAsk() {
-    const ym = ui.ym, more = { me: S.set.me, set: S.set.theme !== "blaze" && S.set.theme }, what = "Mark X on the days you need off. Anything else goes in the note.";
-    const gs = S.groups.map((g) => [g.name, L.roll(S, ym, g.id).map((p) => [p.id, p.name])]);
-    const url = await linkTo(some({ t: "ask", ym, p: gs, ...more })), own = {};
-    await Promise.all(gs.flatMap((g) => g[1]).map(async (p) => { own[p[0]] = `${p[1]}, please send your request for ${L.label(ym)}. ${what}\n${await linkTo(some({ t: "ask", ym, p: [["", [p]]], one: 1, ...more }))}`; }));
-    openModal("ask", { url, own, text: `Requests for ${L.label(ym)}. Open the link and choose your name. ${what}\n${url}` });
+    openModal("full", { url, text: `Blank roster for ${L.label(ym)}. Place M5, K2, M11 and X for everybody, then press Send back.\n${url}` });
   }
   function receive(o) {
-    if (o.t === "fill" || o.t === "ask") return startGuest(o);
+    if (o.t === "ask") return toast("This link is no longer used. Send requests in the MICU Roster app.");
+    if (o.t === "fill") return startGuest(o);
     if (guest) return;
     if (o.t === "req") {
       const p = S.people.find((x) => x.id === o.pid) || S.people.find((x) => x.name === o.name);
@@ -448,22 +436,19 @@
       s.v = 3; s.set.cross = o.cr; const cells = {}, title = {};
       s.groups = list(o.gs).map((x) => { title[x[0]] = x[5]; return { id: x[0], name: x[1], title: "", m: x[2], n: x[3], pools: list(x[4]).map((k) => { for (const p of list(k[2])) { s.people.push({ id: p[0], name: p[1], g: x[0], k: k[0] }); if (p[2]) cells[p[0]] = L.rowIn(p[2], N); } return { id: k[0], name: k[1] }; }) }; });
       s.months = { [o.ym]: { work: o.w, extra: o.ex, tag: o.tg, ltag: o.lt, off: o.of, title, cells } };
-    } else if (o.t === "fill") {
+    } else {
       s.groups = [{ id: o.g, name: o.n, title: "", m: (o.q || {}).m, n: (o.q || {}).n }]; s.people = list(o.p).map((p) => ({ id: p[0], g: o.g, name: p[1], gap: p[2], ...(p[4] ? { g: p[3], k: p[4] } : {}) }));
       if (Array.isArray(o.gs)) s.groups = o.gs.map((x) => ({ id: x[0], name: x[1], title: "", m: x[2], n: x[3], pools: list(x[4]).map((k) => ({ id: k[0], name: k[1], mark: k[2] })) }));
       s.set.cross = o.cr;
       s.months = { [o.ym]: { work: o.w, extra: o.ex, tag: o.tg, ltag: o.lt, off: o.of, title: { [o.g]: o.title }, cells: Object.fromEntries(Object.keys(o.c || {}).map((k) => [k, L.rowIn(o.c[k], N)])) } };
-    } else list(o.p).forEach((g, i) => { s.groups.push({ id: "g" + i, name: g[0] || "Roster" }); list(g[1]).forEach((p) => s.people.push({ id: p[0], g: "g" + i, name: p[1] })); });
+    }
     const c = L.clean(s); if (!c) return toast("This link is damaged. Ask for it again.");
     let h = 0; for (const x of JSON.stringify(o)) h = (h * 31 + x.charCodeAt(0)) | 0;
-    guest = { t: o.t, key: "roster-maker-guest-" + (h >>> 0).toString(36), base: JSON.parse(JSON.stringify(L.month(c, o.ym).cells)), pid: "", days: new Set(), note: "", one: !!o.one, me: L.phone(o.me), sn: String(o.sn || "").slice(0, 60) };
-    if (o.t === "ask") { const k = Store.load(guest.key) || {}; guest.days = new Set(L.days(k.days, o.ym)); guest.note = String(k.note || "").slice(0, 500); guest.pid = o.one ? c.people[0].id : c.people.some((p) => p.id === k.pid) ? k.pid : ""; }
-    S = (o.t === "fill" && L.clean(Store.load(guest.key))) || c; past = []; future = []; ui.ym = o.ym; ui.g = o.t === "fill" ? o.g : S.groups[0].id; ui.tab = "sheet"; render();
-    if (o.t === "fill" && S === c) openModal("guestHelp");
+    guest = { t: o.t, key: "roster-maker-guest-" + (h >>> 0).toString(36), base: JSON.parse(JSON.stringify(L.month(c, o.ym).cells)), me: L.phone(o.me), sn: String(o.sn || "").slice(0, 60) };
+    S = L.clean(Store.load(guest.key)) || c; past = []; future = []; ui.ym = o.ym; ui.g = o.g; ui.tab = "sheet"; render();
+    if (S === c) openModal("guestHelp");
   }
-  const guestTop = () => `<header class="top"><div class="brand"><i class="logo gl m5"></i><b>${guest.sn ? esc(guest.sn) : "Roster Maker"}</b></div><div class="tools">${icb("undo", "undo", "Undo", past.length ? "" : "disabled")}${btn("sendBack", "Send back", { i: "out", c: "gl m11" })}</div></header>`;
-  const askView = () => guest.pid ? `<header class="top"><div class="brand"><i class="logo gl m5"></i><b>${esc(person(guest.pid).name)}</b></div>${guest.one ? "" : btn("askBack", "Change name")}</header><main><section class="hero gl c1"><div><h1>${L.label(ui.ym)}</h1><p>Tap the days you need off. Each gets an X.</p></div></section><section class="card">${dayGrid(ui.ym, guest.days)}${F("gnote", "Anything else, write it here", guest.note, { area: 1, x: 'maxlength="500" placeholder="5 January M11, every Friday M11, every Sunday K2"' })}${btn("askSend", "Send request", { i: "out", c: "gl m11 full" })}</section></main>`
-    : `<header class="top"><div class="brand"><i class="logo gl m5"></i><b>Roster Maker</b></div></header><main><section class="hero gl c1"><div><h1>Your request for ${L.label(ui.ym)}</h1><p>Choose your name.</p></div></section>${S.groups.map((g) => `<section class="card"><h3>${esc(g.name)}</h3><div class="months">${S.people.filter((p) => p.g === g.id).map((p) => `<button class="btn" data-act="askWho" data-v="${p.id}">${esc(p.name)}</button>`).join("")}</div></section>`).join("")}</main>`;
+  const guestTop = () => `<header class="top"><div class="brand"><i class="logo gl m5"></i><b>Roster Maker</b></div><div class="tools">${icb("undo", "undo", "Undo", past.length ? "" : "disabled")}${btn("sendBack", "Send back", { i: "out", c: "gl m11" })}</div></header>`;
 
   // ---------- files ----------
   async function makeFiles(k) {
@@ -493,8 +478,6 @@
   }
 
   const enter = (how) => { const e = val("ce"), p = $("#cp").value; if (!e || p.length < 8) return toast(e ? "The password needs at least 8 letters or numbers" : "Write your email"); cloud[how](e, p).then(() => { if (cloud.st.mode !== "choose" && ui.modal && ui.modal[0] === "online") close(); toast("Signed in"); }, (x) => toast(x.message)); };
-  // A doctor who opens the same link again finds the days and note as they were.
-  const keepAsk = () => Store.save({ pid: guest.pid, days: [...guest.days], note: guest.note }, guest.key);
 
   // ---------- actions ----------
   const A = {
@@ -542,19 +525,14 @@
     editTitle() { openModal("title"); }, saveTitle() { const t = val("st"); close(); change(() => { L.monthRW(S, ui.ym).title[G().id] = t; }); }, resetTitle() { close(); change(() => { delete L.monthRW(S, ui.ym).title[G().id]; }); },
     unfreeze() { change(() => { delete S.months[ui.ym].roll; }, "This month now follows the doctors list"); },
     copyDir() { const d = prevDir(G()); change(() => { L.monthRW(S, ui.ym).dir[G().id] = d; }); },
-    shareFill, shareAsk, paste() { openModal("paste"); }, async readPaste() { const o = await L.unpack(val("pst")); if (!o) return toast("That is not a Roster Maker link"); close(); receive(o); },
+    shareFill, paste() { openModal("paste"); }, async readPaste() { const o = await L.unpack(val("pst")); if (!o) return toast("That is not a Roster Maker link"); close(); receive(o); },
     copyLink() { const t = $("#lnk"); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).catch(() => { t.select(); if (!document.execCommand("copy")) throw 0; }).then(() => toast("Link copied"), () => toast("Press and hold the link to copy it")); },
     online() { openModal("online"); }, cloudLeave() { openModal("online", { out: true }); }, cloudRetry() { cloud.retry(); },
     cloudIn() { enter("signIn"); },
     cloudReset() { const e = val("ce"); if (!e) return toast("Write your email first"); cloud.reset(e).then(() => toast("A link to set a new password was sent to your email"), (x) => toast(x.message)); },
     cloudPick(b) { cloud.choose(!!b.dataset.v); close(); toast("Done. Both devices will show the same roster."); },
     cloudOut(b) { close(); cloud.signOut(!!b.dataset.v).then(() => toast("Signed out")); },
-    setSenior() { openModal("senior"); }, phones() { openModal("phones"); },
-    saveSenior() {
-      const id = val("sp"), ph = L.phone(val("sw")), name = id === "+" ? val("sn") : id && person(id).name;
-      if (!name) return toast(id ? "Write the name" : "Choose the person"); if (val("sw") && !ph) return toast("Check the WhatsApp number");
-      close(); change(() => { S.set.sr = { id: id === "+" ? "" : id, name, ph }; if (id !== "+") S.people.find((p) => p.id === id).ph = ph; }); shareFill();
-    },
+    phones() { openModal("phones"); },
     sendReady() { const f = ui.modal[1].f; navigator.share({ files: f }).then(close, async (e) => { if (e.name === "AbortError") return; await download(f); openModal("ready", { f, saved: true }); }); },
     takeIt() {
       const { o, put } = ui.modal[1]; close();
@@ -562,14 +540,14 @@
       change(() => { for (const [p, d, v, w] of put) { L.put(S, o.ym, "cells", p, d, v); L.put(S, o.ym, "off", p, d, v === "X" && ((o.of || {})[p] || {})[d] ? 1 : ""); L.setWork(S, o.ym, p, d, DUTY[v] ? w : ""); if (DUTY[v]) L.put(S, o.ym, "lock", p, d, 1); } }, `${put.length} placed`);
     },
     newReq() { ui.draftNote = ""; openModal("req", { pid: "", days: new Set(), ym: ui.ym }); },
-    pick(b) { const set = guest ? guest.days : ui.modal[1].days, d = +b.dataset.d; set.has(d) ? set.delete(d) : set.add(d); if (guest) keepAsk(); b.setAttribute("aria-pressed", set.has(d)); },
+    pick(b) { const set = ui.modal[1].days, d = +b.dataset.d; set.has(d) ? set.delete(d) : set.add(d); b.setAttribute("aria-pressed", set.has(d)); },
     saveReq() { const a = ui.modal[1], pid = val("rp"), note = val("rn"), days = pid ? L.days([...a.days], a.ym) : []; if (!days.length && !note) return toast(pid ? "Pick at least one day or write a note" : "Write the note first"); close(); change(() => S.reqs.push({ id: L.uid(), pid, ym: a.ym, days, note, done: false, at: Date.now() }), "Request saved"); },
     whoIs(b) { const id = $("#who-" + CSS.escape(b.dataset.v)).value; if (!id) return toast("Choose the name"); change(() => { S.people.find((p) => p.id === id).emp = b.dataset.v; }, "ID saved"); hubIn(); },
     reqOk(b) { const r = S.reqs.find((x) => x.id === b.dataset.v), busy = r.days.filter((d) => DUTY[L.get(S, r.ym, r.pid, d)]); change(() => { r.done = true; for (const d of r.was || []) if (!r.days.includes(d) && L.get(S, r.ym, r.pid, d) === "X") for (const k of ["cells", "off"]) L.put(S, r.ym, k, r.pid, d, ""); delete r.was; for (const d of r.days) if (!L.get(S, r.ym, r.pid, d)) L.put(S, r.ym, "cells", r.pid, d, "X"); }, busy.length ? `Already on duty on ${busy.join(", ")}. The other days have X.` : r.days.length ? "X placed on the sheet" : "Marked done"); },
     reqDel(b) { const r = S.reqs.find((x) => x.id === b.dataset.v); change(() => { const ds = r.days, dn = r.done; if (r.sig != null) Object.assign(r, { hid: true, done: true, days: [], note: "" }); else S.reqs = S.reqs.filter((x) => x !== r); if (dn) for (const d of ds) if (L.get(S, r.ym, r.pid, d) === "X") for (const k of ["cells", "off"]) L.put(S, r.ym, k, r.pid, d, ""); }, "Request deleted"); },
     addPerson(b) { openModal("person", { isNew: true, p: { id: "p" + L.uid(), g: b.dataset.g || G().id, k: (S.groups.find((g) => g.id === b.dataset.g) || G()).pools.slice(-1)[0].id, name: "", emp: "", post: "" } }); },
     editPerson(b, e) { if (ui.mode && ui.tab === "sheet") return A.rowPick(b, e); const p = S.people.find((x) => x.id === b.dataset.v); if (p) openModal("person", { p }); else toast("This doctor is no longer in the list"); },
-    savePerson() { const { p, isNew } = ui.modal[1], n = val("pn"); if (!n) return toast("Write the name first"); if (val("pw") && !L.phone(val("pw"))) return toast("Check the WhatsApp number"); const v = { name: n, ph: L.phone(val("pw")), emp: val("pe"), k: $("#pg").value, g: L.poolOf(S, $("#pg").value).g, post: $("#po").value === "+" ? val("px") : $("#po").value }; close(); editPeople(() => { if (isNew) S.people.push({ ...p, ...v }); else Object.assign(S.people.find((x) => x.id === p.id), v); }, isNew ? `${n} added` : "Saved"); },
+    savePerson() { const { p, isNew } = ui.modal[1], n = val("pn"); if (!n) return toast("Write the name first"); const v = { name: n, emp: val("pe"), k: $("#pg").value, g: L.poolOf(S, $("#pg").value).g, post: $("#po").value === "+" ? val("px") : $("#po").value }; close(); editPeople(() => { if (isNew) S.people.push({ ...p, ...v }); else Object.assign(S.people.find((x) => x.id === p.id), v); }, isNew ? `${n} added` : "Saved"); },
     delPerson() { openModal("del", { p: ui.modal[1].p }); },
     delNow(b) {
       const p = ui.modal[1].p, keep = b.dataset.v === "keep", last = Object.keys(S.months).filter((ym) => S.months[ym].cells[p.id]).sort().pop(); close();
@@ -600,16 +578,15 @@
     delGroup() { const g = ui.modal[1].g; close(); change(() => { const ids = new Set(S.people.filter((p) => p.g === g.id).map((p) => p.id)); S.groups = S.groups.filter((x) => x.id !== g.id); S.people = S.people.filter((p) => p.g !== g.id); S.reqs = S.reqs.filter((r) => !ids.has(r.pid)); ui.g = ""; }, `${g.name} roster deleted`); },
     theme(b) { S.set.theme = b.dataset.v; persist(); render(); }, font(b) { S.set.font = b.dataset.v; persist(); render(); }, weight(b) { S.set.bold = !!b.dataset.v; persist(); render(); },
     backup() { download([new File([JSON.stringify(S)], `Roster-Backup-${now().getFullYear()}-${L.pad(now().getMonth() + 1)}-${L.pad(now().getDate())}.json`, { type: "application/json" })]).then(() => toast("Backup saved"), (e) => toast("Backup was not saved: " + e.message)); },
-    async sendBack() {
+    sendBack() { const c = L.month(S, ui.ym).cells; for (const p in c) if (Object.keys(c[p]).some((d) => (guest.base[p] || {})[d] !== c[p][d])) return openModal("back"); toast("Place at least one duty first"); },
+    async backGo() {
+      guest.sn = val("bn");
       const N = L.daysIn(ui.ym), c = {}, w = {}; let n = 0;
       for (const p of S.people) { const r = {}, a = L.month(S, ui.ym).cells[p.id] || {}; for (const d in a) if ((guest.base[p.id] || {})[d] !== a[d]) { r[d] = a[d]; n++; const k = L.where(S, ui.ym, p, d); if (k) (w[p.id] = w[p.id] || {})[d] = k; } if (Object.keys(r).length) c[p.id] = L.rowOut(r, N); }
-      if (!n) return toast("Place at least one duty first");
       const of = {}; for (const p in c) { const o = L.month(S, ui.ym).off[p]; if (o) of[p] = o; }
       const url = await linkTo(some({ t: "duty", ym: ui.ym, g: G().id, sn: guest.sn, c, w, of }));
       openModal("link", { url, title: "Send back", text: `${n} placed. Send it to the person who makes the roster.`, msg: `Roster for ${L.label(ui.ym)}${guest.sn ? " from " + guest.sn : ""}: ${n} placed.\n${url}` });
     },
-    askWho(b) { guest.pid = b.dataset.v; keepAsk(); render(); }, askBack() { guest.note = val("gnote"); guest.pid = ""; render(); },
-    async askSend() { const days = L.days([...guest.days], ui.ym), note = val("gnote"); guest.note = note; if (!days.length && !note) return toast("Tap at least one day or write a note"); const name = person(guest.pid).name, off = days.length ? "X on: " + days.join(", ") : "", url = await linkTo(some({ t: "req", ym: ui.ym, pid: guest.pid, name, days, note })); openModal("link", { url, title: "Send request", text: `${off ? off + ". " : ""}Send it to the person who makes the roster.`, msg: [`Request from ${name}, ${L.label(ui.ym)}`, off, note && "Note: " + note, url].filter(Boolean).join("\n") }); },
   };
   function eachCell(fn) { for (const p of L.roll(S, ui.ym, G().id)) { const r = L.month(S, ui.ym).cells[p.id] || {}; for (const d of Object.keys(r)) fn(p.id, +d, r[d]); } }
 
@@ -619,14 +596,14 @@
     if (t.dataset.in === "xn") { const m = L.monthRW(S, ui.ym), g = G().id; m.xn[g] = { ...(m.xn[g] || {}), [t.dataset.k]: t.value }; persist(); }
     if (t.dataset.in === "dir") { L.monthRW(S, ui.ym).dir[G().id] = t.value; persist(); }
     if (t.dataset.in === "tag" || t.dataset.in === "ltag") writeTag(t.dataset.in, t.value);
-    if (t.id === "rn") ui.draftNote = t.value; if (t.id === "gnote") { guest.note = t.value; keepAsk(); }
+    if (t.id === "rn") ui.draftNote = t.value;
   });
   document.addEventListener("change", (e) => {
     const t = e.target, k = t.dataset.in;
     if (k === "who") { ui.who = t.value; render(); }
     if (k === "work") { const { pid, d } = ui.modal[1], w = t.value; ui.sel = null; change(() => { L.setWork(S, ui.ym, pid, d, w); if (!w) L.put(S, ui.ym, "tag", pid, d, ""); }, w ? `This duty is in ${poolName(w)}` : "This duty is in the usual place"); }
     if (k === "post") { $("#pxl").hidden = t.value !== "+"; if (t.value === "+") $("#px").focus(); }
-    if (k === "senior") { $("#snl").hidden = t.value !== "+"; const p = S.people.find((x) => x.id === t.value); $("#sw").value = p && p.ph ? "+" + p.ph : ""; }
+    if (k === "to") $("a.wa").href = waUrl(t.value, ui.modal[1].text);
     if (k === "ph") { const n = L.phone(t.value); if (t.value.trim() && !n) { t.classList.add("bad"); return toast("Check this number"); } t.classList.remove("bad"); t.value = n ? "+" + n : ""; const p = S.people.find((x) => x.id === t.dataset.p); if (p) p.ph = n; else S.set.me = n; persist(); }
     if (k === "whyOut") { S.set.whyOut = t.checked; persist(); }
     if (k === "showId") { S.set.showId = t.checked; persist(); render(); }
