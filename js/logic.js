@@ -27,9 +27,10 @@
         { id: "spec", name: "Specialist", title: "MICU SPECIALIST ROSTER", m: 2, n: 2, pools: [{ id: "spec-1", name: "Senior Specialist", mark: "Sr" }, { id: "spec-2", name: "Junior Specialist", mark: "S" }] },
         { id: "rmo", name: "RMO", title: "MICU RMO ROSTER", m: 2, n: 1, pools: [{ id: "rmo-1", name: "RMO", mark: "R" }] },
       ],
-      people, months: {}, reqs: [],
+      people, months: {}, reqs: [], fix: { "2027-01": people.slice(0, 8).map((p) => p.id) }, bal: newBal(),
     };
   }
+  const newBal = () => ({ upto: "2027-01", open: {}, months: {} });
 
   // A number as WhatsApp wants it: country code and digits. 01XXXXXXXXX is read as Bangladesh. "" when it cannot be a number.
   function phone(t) {
@@ -96,12 +97,20 @@
       if (Array.isArray(a.roll)) { m.roll = a.roll.filter((p) => p && key(p.id)).map(person); split(m.roll); }
       s.months[ym] = m;
     }
+    // Who has which line of the fixed roster, from a month on. Before anybody chose: the order of the doctors list.
+    s.fix = {}; for (const ym of Object.keys(o.fix || {})) if (YM.test(ym) && Array.isArray(o.fix[ym])) s.fix[ym] = Array.from({ length: 8 }, (_, i) => key(o.fix[ym][i]));
+    if (!Object.keys(s.fix).length && s.groups.some((g) => g.id === "spec")) s.fix["2027-01"] = firstFix(s);
+    // Extra duties: the old balance, and what was typed by hand for a month.
+    const b0 = o.bal || {}, int = (v) => (v === "" || v == null || !Number.isFinite(+v) ? null : Math.max(-99, Math.min(999, Math.round(+v)))), ints = (a) => Object.fromEntries(Object.keys(a || {}).map((k) => [key(k), int(a[k])]).filter(([k, v]) => k && v != null));
+    s.bal = { upto: YM.test(b0.upto) ? b0.upto : newBal().upto, open: ints(b0.open), months: {} };
+    for (const ym of Object.keys(b0.months || {})) if (YM.test(ym)) { const a = b0.months[ym] || {}; s.bal.months[ym] = { base: ints(a.base), x: ints(a.x) }; }
     for (const r of Array.isArray(o.reqs) ? o.reqs : []) {
       if (!r || !/^\d{4}-\d\d$/.test(r.ym)) continue;
       s.reqs.push({ id: key(r.id) || uid(), pid: key(r.pid), ym: r.ym, days: days(r.days, r.ym), note: str(r.note, 500), done: !!r.done, at: +r.at || 0, ...(r.sig != null ? { sig: str(r.sig, 700) } : {}), ...(days(r.was, r.ym).length ? { was: days(r.was, r.ym) } : {}), ...(r.hid ? { hid: true } : {}) });
     }
     return s;
   }
+  const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
   const days = (a, ym) => [...new Set((Array.isArray(a) ? a : []).map(Number))].filter((d) => Number.isInteger(d) && d >= 1 && d <= daysIn(ym)).sort((x, y) => x - y);
   const newMonth = () => ({ cells: {}, lock: {}, mark: {}, dir: {}, title: {}, need: {}, work: {}, extra: {}, why: {}, tag: {}, ltag: {}, off: {}, xn: {} });
   const month = (s, ym) => s.months[ym] || newMonth();
@@ -113,6 +122,30 @@
   function order(s, list, gid) {
     const g = s.groups.find((x) => x.id === gid), at = (p) => Math.max(0, g ? g.pools.findIndex((k) => k.id === p.k) : 0);
     return list.filter((p) => p.g === gid).map((p, i) => [p, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map((x) => x[0]);
+  }
+  // ----- the fixed roster of the specialists: the same 28 days again and again, from Friday 1 January 2027 -----
+  // One text for each line, one letter for each day: M = M5, K = K2, F = M11. Lines 5 to 8 are the same as 1 to 4.
+  const CYCLE = [".K.M.K...M.K.M.K.M.K.F.M.K.M", "F.M.K.M.K.M.K...M.K.M.K.M.K.", ".M.K.M.F.K.M.K.M.K.M...K.M.K", "..K.M.K.M.K.M.F.K.M.K.M.K.M."];
+  function firstFix(s) { const g = s.groups.find((x) => x.id === "spec"), a = order(s, s.people, "spec"), [x, y] = g && g.pools.length > 1 ? [a.filter((p) => p.k !== g.pools[1].id), a.filter((p) => p.k === g.pools[1].id)] : [a.slice(0, 4), a.slice(4)]; return Array.from({ length: 8 }, (_, i) => ((i < 4 ? x[i] : y[i - 4]) || { id: "" }).id); }
+  // Doctors' ids of the 8 lines in a month: the latest choice made for that month or before it.
+  const fixWho = (s, ym) => { const k = Object.keys(s.fix || {}).sort(); return k.length ? s.fix[k.filter((x) => x <= ym).pop() || k[0]] : firstFix(s); };
+  function fixed(line, ym, d) { const { y, m } = parse(ym), n = Math.round((Date.UTC(y, m, d) - Date.UTC(2027, 0, 1)) / 864e5); return { M: "M5", K: "K2", F: "M11" }[CYCLE[line % 4][((n % 28) + 28) % 28]] || ""; }
+  function fixCount(line, ym) { const c = { M5: 0, K2: 0, M11: 0, total: 0 }; for (let d = 1; d <= daysIn(ym); d++) { const v = fixed(line, ym, d); if (v) { c[v]++; c.total += DUTY[v].pts; } } return c; }
+
+  // ----- extra duties: every duty above the base of the month adds up, month after month -----
+  // The base is the lowest total in the roster, or the number typed. A month counts by itself once its roster is 90% placed; typed numbers always count.
+  function extra(s, ym, gid) {
+    const g = s.groups.find((x) => x.id === gid), t = (s.bal.months[ym] || {}), rows = roll(s, ym, gid).map((p) => ({ id: p.id, total: count(s, ym, p.id).total })), worked = rows.map((x) => x.total).filter(Boolean);
+    const auto = worked.length ? Math.min(...worked) : 0, typed = (t.base || {})[gid], base = typed != null ? typed : auto, pr = progress(s, ym, g), full = pr >= 90, by = {};
+    for (const x of rows) { const w = (t.x || {})[x.id]; by[x.id] = { total: x.total, auto: Math.max(0, x.total - base), typed: w, n: w != null ? w : full ? Math.max(0, x.total - base) : 0 }; }
+    for (const id in t.x || {}) if (!by[id]) by[id] = { total: 0, auto: 0, typed: t.x[id], n: t.x[id] };
+    return { base, auto, typed, full, pr, by };
+  }
+  // Balance of every doctor at the end of a month.
+  function balance(s, gid, to) {
+    const out = Object.fromEntries(order(s, s.people, gid).map((p) => [p.id, s.bal.open[p.id] || 0]));
+    for (const ym of new Set([...Object.keys(s.months), ...Object.keys(s.bal.months)])) if (ym > s.bal.upto && ym <= to) { const { by } = extra(s, ym, gid); for (const id in out) if (by[id]) out[id] += by[id].n; }
+    return out;
   }
   const roll = (s, ym, gid) => order(s, everyone(s, ym), gid);
   const get = (s, ym, pid, d) => ((month(s, ym).cells[pid] || {})[d]) || "";
@@ -312,6 +345,6 @@
     } catch (e) { return null; }
   }
 
-  root.L = { DUTY, MON, DOW, pad, parse, ymOf, shift, daysIn, dow, label, uid, blankState, clean, days, newMonth, month, monthRW, roll, everyone, order, poolOf, where, group, homeOf, lines, val, code, tag, text, setVal, setWork, get, flag, put, need, title, reqOn, freeze, count, cover, progress, rest, cellIssue, issues, rowOut, rowIn, readBlock, enc, dec, pack, unpack, phone, takeReqs, guess };
+  root.L = { DUTY, MON, DOW, pad, parse, ymOf, shift, daysIn, dow, label, uid, blankState, clean, days, newMonth, month, monthRW, roll, everyone, order, poolOf, where, group, homeOf, lines, val, code, tag, text, setVal, setWork, get, flag, put, need, title, reqOn, freeze, count, cover, progress, rest, cellIssue, issues, rowOut, rowIn, readBlock, enc, dec, pack, unpack, phone, takeReqs, guess, fixWho, fixed, fixCount, extra, balance };
   if (typeof module !== "undefined") module.exports = root.L;
 })(typeof window !== "undefined" ? window : globalThis);

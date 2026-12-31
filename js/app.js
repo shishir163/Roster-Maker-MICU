@@ -75,8 +75,8 @@
     const open = S.reqs.filter((q) => !q.done).length;
     if (guest) $("#app").innerHTML = guestTop() + `<main class="wide">${sheetView()}</main>`;
     else $("#app").innerHTML = `<header class="top"><div class="brand"><i class="logo gl m5"></i><b>Roster Maker</b></div><div class="tools">${icb("undo", "undo", "Undo", past.length ? "" : "disabled")}${icb("redo", "redo", "Redo", future.length ? "" : "disabled")}${cloud ? `<span id="cl">${cloudBtn()}</span>` : ""}${icb("settings", "gear", "Settings")}</div></header>
-      <nav class="nav">${TABS.map(([k, t, i]) => `<button data-act="tab" data-v="${k}" ${ui.tab === k ? 'aria-current="page"' : ""}>${ic(i)}<span>${t}</span>${k === "reqs" && open ? `<em>${open}</em>` : ""}</button>`).join("")}</nav>
-      <main class="${ui.tab === "sheet" ? "wide" : ""}">${{ home, sheet: sheetView, year: yearView, reqs: reqView, team: teamView }[ui.tab]()}</main>`;
+      <nav class="nav">${TABS.map(([k, t, i]) => `<button data-act="tab" data-v="${k}" ${(["fixed", "extra"].includes(ui.tab) ? "year" : ui.tab) === k ? 'aria-current="page"' : ""}>${ic(i)}<span>${t}</span>${k === "reqs" && open ? `<em>${open}</em>` : ""}</button>`).join("")}</nav>
+      <main class="${["sheet", "fixed"].includes(ui.tab) ? "wide" : ""}">${{ home, sheet: sheetView, year: yearView, reqs: reqView, team: teamView, fixed: fixedView, extra: extraView }[ui.tab]()}</main>`;
     const s2 = $("#scroll"); if (s2 && x && cur === view) { s2.scrollLeft = x[0]; s2.scrollTop = x[1]; }
     if (cur === view) scrollTo(0, y); else if (cur.replace(/\d{4}-\d\d.*/, "") !== ui.tab) scrollTo(0, 0);
     cur = view; if (ui.modal) drawModal();
@@ -84,6 +84,10 @@
   const monthNav = () => `<div class="mnav">${icb("mon", "left", "Previous month", 'data-v="-1"')}<button class="mname" data-act="pickMonth">${L.label(ui.ym)}</button>${icb("mon", "right", "Next month", 'data-v="1"')}</div>`;
   const groupSeg = () => `<div class="seg" role="tablist">${S.groups.map((g) => `<button role="tab" data-act="group" data-v="${g.id}" aria-selected="${g.id === G().id}">${esc(g.name)}</button>`).join("")}</div>`;
   const chip = (v) => `<b class="chip gl ${v.toLowerCase()}">${v}</b>`;
+
+  // The specialists have a fixed roster; for the others the extra duties are counted.
+  const fixG = () => S.groups.find((g) => g.id === "spec"), extG = () => S.groups.filter((g) => g.id !== "spec");
+  const links = (tile) => [fixG() && ["fixed", "grid", "Fixed roster", `Fixed roster of ${esc(fixG().name)}, any date`, "m5"], extG().length && ["extra", "plus", "Extra duties", `Extra duties of ${extG().map((g) => esc(g.name)).join(", ")}`, "m11"]].filter(Boolean).map(([k, i, t, l, c]) => tile ? `<button class="tile gl ${c}" data-act="tab" data-v="${k}"><b>${ic(i)}</b><span>${l}</span></button>` : btn("tab", t, { i, d: `data-v="${k}"` })).join("");
 
   // ---------- home ----------
   function home() {
@@ -103,7 +107,7 @@
         <button class="tile gl k2" data-act="tab" data-v="reqs"><b>${open}</b><span>New ${open === 1 ? "request" : "requests"} from doctors</span></button>
         <button class="tile gl m5" data-act="shareFill"><b>${ic("link")}</b><span>Blank sheet link: can place everything</span></button>
         <button class="tile gl m11" data-act="export"><b>${ic("out")}</b><span>Send Excel, PDF, picture</span></button>
-        <button class="tile gl k2" data-act="tab" data-v="year"><b>${L.parse(ym).y}</b><span>Year calendar</span></button></section>
+        <button class="tile gl k2" data-act="tab" data-v="year"><b>${L.parse(ym).y}</b><span>Year calendar</span></button>${links("tile")}</section>
       <div class="two"><section class="card"><h3>${night ? "On duty tonight" : "On duty now"} <small>${td} ${MON[L.parse(tm).m]}</small></h3>${on.length ? `<ul class="list">${on.map((x) => `<li>${chip(x.v)}<span>${esc(x.p.name)}</span><small>${esc(x.g.name)}</small></li>`).join("")}</ul>` : `<p class="mute">No roster is placed for ${MON[L.parse(tm).m]} yet.</p>`}</section>
       ${S.groups.map((g) => `<section class="card"><h3>${esc(g.name)} balance <small>${L.label(ym)}</small></h3>${balance(ym, g)}</section>`).join("")}</div>
       ${reqs.length ? `<section class="card"><h3>Requests for ${L.label(ym)}</h3>${reqList(reqs)}</section>` : ""}`;
@@ -121,7 +125,11 @@
     const D = Array.from({ length: N }, (_, i) => i + 1), fri = (d) => L.dow(ym, d) === 5;
     const inR = (i, d) => ui.rng && i >= ui.rng.r1 && i <= ui.rng.r2 && d >= ui.rng.c1 && d <= ui.rng.c2;
     const cls = (d) => (fri(d) ? " fri" : "") + (isNow && d === td ? " tdy" : "");
-    const head = `<tr><th class="nm corner">${ui.mode ? '<button data-act="rngAll">Select all</button>' : `${MON[L.parse(ym).m].slice(0, 3).toUpperCase()}.${String(L.parse(ym).y).slice(2)}`}</th>${D.map((d) => `<th class="dh${cls(d)}"><button data-act="day" data-d="${d}" aria-label="${d} ${MON[L.parse(ym).m]}">${d}<small>${DOW[L.dow(ym, d)]}</small>${m.why[d] ? "<i></i>" : ""}</button></th>`).join("")}<th class="t">M5</th><th class="t">K2</th><th class="t">M11</th><th class="t tot">Total</th></tr>`;
+    // Beside the totals: what the fixed roster gives (specialists), or the extra duties so far (others).
+    const fx = !guest && g.id === "spec" ? L.fixWho(S, ym) : null, ext = !guest && !fx && ym > S.bal.upto ? [L.balance(S, g.id, L.shift(ym, -1)), L.extra(S, ym, g.id)] : null, xt = fx || ext ? 5 : 4;
+    const xcol = (p, c) => { if (fx) { const i = fx.indexOf(p.id), n = i < 0 ? "" : L.fixCount(i, ym).total; return `<td class="t xt${n !== "" && c.total && n !== c.total ? " df" : ""}">${n}</td>`; } if (!ext) return ""; const e = ext[1].by[p.id]; return `<td class="t xt">${ext[0][p.id] == null ? "" : ext[0][p.id]}${e && e.n ? `<small> ${e.n > 0 ? "+" : ""}${e.n}</small>` : ""}</td>`; };
+    const xhead = fx ? '<th class="t xt"><button data-act="tab" data-v="fixed" title="Total in the fixed roster">Fixed</button></th>' : ext ? '<th class="t xt"><button data-act="tab" data-v="extra" title="Extra duties before this month">Extra</button></th>' : "";
+    const head = `<tr><th class="nm corner">${ui.mode ? '<button data-act="rngAll">Select all</button>' : `${MON[L.parse(ym).m].slice(0, 3).toUpperCase()}.${String(L.parse(ym).y).slice(2)}`}</th>${D.map((d) => `<th class="dh${cls(d)}"><button data-act="day" data-d="${d}" aria-label="${d} ${MON[L.parse(ym).m]}">${d}<small>${DOW[L.dow(ym, d)]}</small>${m.why[d] ? "<i></i>" : ""}</button></th>`).join("")}<th class="t">M5</th><th class="t">K2</th><th class="t">M11</th><th class="t tot">Total</th>${xhead}</tr>`;
     const body = people.map((p, i) => {
       const c = L.count(S, ym, p.id), last = !people[i + 1] || people[i + 1].pool !== p.pool;
       const cells = D.map((d) => {
@@ -129,9 +137,9 @@
         return `<td class="c${cls(d)}${sel && !ui.mode ? " sel" : ""}${inR(i, d) ? " rs" : ""}${mk ? " mk-" + mk : ""}" data-act="cell" data-p="${p.id}" data-x="${p.ex}" data-d="${d}" data-i="${i}"${gone ? ` title="${full} in ${esc(L.poolOf(S, L.where(S, ym, p, d)).name)}"` : aw && !is ? ` title="In ${esc(poolName(aw))}"` : is ? ` title="${esc(is.text)}"` : ""}>${v ? `<b class="${v === "X" ? (L.code(S, ym, p, d) === "Xo" ? "x xo" : "x") : "gl " + v.toLowerCase()}${is ? " is-" + is.sev : ""}${mt ? " two" : ""}${aw ? " aw" : ""}">${v}${mt ? `<small>(${esc(mt)})</small>` : ""}</b>` : gone ? `<b class="gone">${full}</b>` : rq && !p.ex ? '<b class="rq">ask</b>' : ""}${lk ? '<i class="lk"></i>' : ""}</td>`;
       }).join("");
       const add = last && S.set.cross === "row" && !guest ? `<button data-act="addLine" data-v="${p.pool}">+ Add name</button>` : "";
-      return `<tr${p.ex ? ' class="ex"' : ""}><th class="nm"><button data-act="${guest ? "none" : p.ex ? "exLine" : "editPerson"}" data-v="${p.id}" data-i="${i}" data-x="${p.ex}"><span>${esc(p.name)}</span>${p.ex ? `<small>${esc(poolName(p.k, p.g))}</small>` : S.set.showId && p.emp ? `<small>${esc(p.emp)}</small>` : ""}</button></th>${cells}${p.ex ? '<td colspan="4"></td>' : `<td class="t">${c.M5}</td><td class="t">${c.K2}</td><td class="t">${c.M11}</td><td class="t tot">${c.total}</td>`}</tr>${p.gap || add ? `<tr class="gap${add ? " add" : ""}"><th class="nm">${add}</th>${D.map((d) => `<td class="${cls(d)}"></td>`).join("")}<td colspan="4"></td></tr>` : ""}`;
+      return `<tr${p.ex ? ' class="ex"' : ""}><th class="nm"><button data-act="${guest ? "none" : p.ex ? "exLine" : "editPerson"}" data-v="${p.id}" data-i="${i}" data-x="${p.ex}"><span>${esc(p.name)}</span>${p.ex ? `<small>${esc(poolName(p.k, p.g))}</small>` : S.set.showId && p.emp ? `<small>${esc(p.emp)}</small>` : ""}</button></th>${cells}${p.ex ? `<td colspan="${xt}"></td>` : `<td class="t">${c.M5}</td><td class="t">${c.K2}</td><td class="t">${c.M11}</td><td class="t tot">${c.total}</td>${xcol(p, c)}`}</tr>${p.gap || add ? `<tr class="gap${add ? " add" : ""}"><th class="nm">${add}</th>${D.map((d) => `<td class="${cls(d)}"></td>`).join("")}<td colspan="${xt}"></td></tr>` : ""}`;
     }).join("");
-    const cv = (k, t) => `<tr class="cov"><th class="nm">${t} <small>needs ${q[k]}</small></th>${D.map((d) => { const n = L.cover(S, ym, g, d)[k]; return `<td class="${n === q[k] ? "ok" : n < q[k] ? (n + L.cover(S, ym, g, d)[k === "m" ? "n" : "m"] && m.why[d] ? "why" : "low") : "hi"}"${n < q[k] && m.why[d] ? ` title="${esc(m.why[d])}"` : ""}>${n}</td>`; }).join("")}<td colspan="4"></td></tr>`;
+    const cv = (k, t) => `<tr class="cov"><th class="nm">${t} <small>needs ${q[k]}</small></th>${D.map((d) => { const n = L.cover(S, ym, g, d)[k]; return `<td class="${n === q[k] ? "ok" : n < q[k] ? (n + L.cover(S, ym, g, d)[k === "m" ? "n" : "m"] && m.why[d] ? "why" : "low") : "hi"}"${n < q[k] && m.why[d] ? ` title="${esc(m.why[d])}"` : ""}>${n}</td>`; }).join("")}<td colspan="${xt}"></td></tr>`;
     const is = L.issues(S, ym, g), placed = people.some((p) => m.cells[p.id]);
     const pal = ui.mode ? `<div class="pal two-row" role="toolbar" aria-label="Copy and paste"><div class="ptop"><span id="rinfo">${rngText()}</span>${btn("copyTable", "Copy with names")}</div>${[["copy", "Copy", "m5"], ["cut", "Cut", "k2"], ["pasteHere", "Paste", "m11"], ["rngClear", "Clear", "er"], ["selMode", "Done", "er"]].map(([a, t, c]) => `<button class="gl ${c}" data-act="${a}">${t}</button>`).join("")}</div>`
       : `<div class="pal" role="toolbar" aria-label="Duty to place">${CODES.map((k) => `<button class="gl ${k.toLowerCase()}" data-act="brush" data-v="${k}" aria-pressed="${ui.brush === k}">${k}</button>`).join("")}${XS.map(([k, t]) => `<button class="gl ${xc(k)}" data-act="brush" data-v="${k}" aria-pressed="${ui.brush === k}">X<small>${t}</small></button>`).join("")}<button class="gl er" data-act="brush" data-v="-" aria-pressed="${ui.brush === "-"}">Erase</button><button class="gl er" data-act="selMode">Copy</button></div>`;
@@ -290,12 +298,50 @@
       return `<button class="mini" data-act="openMonth" data-v="${ym}"><b>${name}<small>${used ? pr + "%" : "Empty"}</small></b><span class="cal">${"SMTWTFS".split("").map((x, j) => `<u${j === 5 ? ' class="f"' : ""}>${x}</u>`).join("")}${c}</span></button>`;
     }).join("");
     const tot = people.map((p) => { const t = { M5: 0, K2: 0, M11: 0, total: 0, fri: 0 }; for (let i = 0; i < 12; i++) { const c = L.count(S, L.ymOf(y, i), p.id); for (const k in t) t[k] += c[k]; } return [p, t]; });
-    return `<div class="bar1"><div class="mnav">${icb("mon", "left", "Previous year", 'data-v="-12"')}<span class="mname">${y}</span>${icb("mon", "right", "Next year", 'data-v="12"')}</div>${groupSeg()}</div>
+    return `<div class="acts">${links()}</div><div class="bar1"><div class="mnav">${icb("mon", "left", "Previous year", 'data-v="-12"')}<span class="mname">${y}</span>${icb("mon", "right", "Next year", 'data-v="12"')}</div>${groupSeg()}</div>
       <label class="field row"><span>Show</span><select id="who" data-in="who"><option value="">Whole roster</option>${people.map((p) => `<option value="${p.id}" ${p === who ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
       <div class="key">${who ? CODES.map((k) => `<span><i class="${k.toLowerCase()}"></i>${k}</span>`).join("") + XS.map(([k, t]) => `<span><i class="${xc(k)}"></i>X ${t.toLowerCase()}</span>`).join("") : '<span><i class="full"></i>All shifts covered</span><span><i class="part"></i>Partly placed</span>'}</div>
       <section class="minis">${minis}</section>
       <section class="card"><h3>${y} totals <small>${esc(g.name)}</small></h3><div class="scroll plain"><table class="tbl"><thead><tr><th>Doctor</th><th>M5</th><th>K2</th><th>M11</th><th>Fridays</th><th>Total</th></tr></thead><tbody>${tot.map(([p, t]) => `<tr><th>${esc(p.name)}</th><td>${t.M5}</td><td>${t.K2}</td><td>${t.M11}</td><td>${t.fri}</td><td><b>${t.total}</b></td></tr>`).join("")}</tbody></table></div></section>`;
   }
+
+  // ---------- fixed roster ----------
+  const kc = (v) => (v ? `<b class="gl ${v.toLowerCase()}">${v}</b>` : "");
+  function fixedView() {
+    const g = fixG(); if (!g) { ui.tab = "year"; return yearView(); }
+    const ym = ui.ym, y = L.parse(ym).y, N = L.daysIn(ym), D = Array.from({ length: N }, (_, i) => i + 1), isNow = ym === today(), td = now().getDate(), fri = (d) => L.dow(ym, d) === 5;
+    const who = L.fixWho(S, ym), nm = (id) => { const p = person(id); return p ? esc(p.name) : "Not set"; }, cl = (d) => (fri(d) ? " fri" : "") + (isNow && d === td ? " tdy" : "") + (ui.fd === `${ym}-${L.pad(d)}` ? " sel" : "");
+    const row = (id, i) => { const c = L.fixCount(i, ym); return `<tr><th class="nm"><button data-act="fixWho">${nm(id)}</button></th>${D.map((d) => `<td class="c${cl(d)}">${kc(L.fixed(i, ym, d))}</td>`).join("")}<td class="t">${c.M5}</td><td class="t">${c.K2}</td><td class="t">${c.M11}</td><td class="t tot">${c.total}</td><td class="t xt">${id ? L.count(S, ym, id).total || "" : ""}</td></tr>${i === 3 ? `<tr class="gap"><th class="nm"></th>${D.map((d) => `<td class="${cl(d)}"></td>`).join("")}<td colspan="5"></td></tr>` : ""}`; };
+    const fd = ui.fd || `${ym}-01`, fy = fd.slice(0, 7), dd = +fd.slice(8), fw = L.fixWho(S, fy), on = ["M5", "K2", "M11", ""].map((k) => [k, fw.filter((id, i) => id && L.fixed(i, fy, dd) === k)]).filter((x) => x[1].length);
+    const line = Math.max(0, Math.min(7, ui.fl || 0));
+    const minis = MON.map((name, m) => { const v = L.ymOf(y, m); let c = "<i></i>".repeat(L.dow(v, 1)); for (let d = 1; d <= L.daysIn(v); d++) c += `<i class="${L.fixed(line, v, d).toLowerCase()}${L.dow(v, d) === 5 ? " f" : ""}${v === today() && d === td ? " now" : ""}">${d}</i>`; return `<button class="mini" data-act="fixMonth" data-v="${v}"><b>${name}<small>${L.fixCount(line, v).total}</small></b><span class="cal">${"SMTWTFS".split("").map((x, j) => `<u${j === 5 ? ' class="f"' : ""}>${x}</u>`).join("")}${c}</span></button>`; }).join("");
+    const yr = who.map((id, i) => [id, MON.map((_, m) => L.fixCount(i, L.ymOf(y, m)).total)]);
+    return `<div class="bar1">${monthNav()}<div class="acts">${btn("fixWho", "Change names", { i: "team" })}</div></div>
+      <h1 class="stitle">Fixed ${esc(g.name)} roster, ${L.label(ym)}</h1>
+      <div class="scroll" id="scroll" tabindex="0" aria-label="Fixed roster"><table class="sheet fx"><thead><tr><th class="nm corner">${MON[L.parse(ym).m].slice(0, 3).toUpperCase()}.${String(y).slice(2)}</th>${D.map((d) => `<th class="dh${cl(d)}"><button data-act="fixDay" data-v="${ym}-${L.pad(d)}" aria-label="${d} ${MON[L.parse(ym).m]}">${d}<small>${DOW[L.dow(ym, d)]}</small></button></th>`).join("")}<th class="t">M5</th><th class="t">K2</th><th class="t">M11</th><th class="t tot">Total</th><th class="t xt"><button data-act="fixSheet" title="Total in the roster you make">Placed</button></th></tr></thead><tbody>${who.map(row).join("")}</tbody></table></div>
+      <p class="hint">Only for your own count. It is not sent to anybody and not in the Excel. Placed is the total in the roster you make.</p>
+      <div class="two"><section class="card"><h3>Who is on duty on a date</h3><label class="field"><span>Date</span><input type="date" data-in="fd" id="fd" value="${fd}"></label><h4>${DOW[L.dow(fy, dd)]}, ${dd} ${L.label(fy)}</h4><ul class="list">${on.map(([k, a]) => `<li>${k ? chip(k) : '<b class="chip">Off</b>'}<span>${a.map((id) => esc((L.homeOf(S, fy, id) || person(id) || { name: "Not set" }).name)).join(", ")}</span></li>`).join("")}</ul></section>
+      <section class="card"><h3>Totals of ${y}</h3><div class="scroll plain"><table class="tbl"><thead><tr><th>Doctor</th>${MON.map((m) => `<th>${m.slice(0, 3)}</th>`).join("")}<th>Total</th></tr></thead><tbody>${yr.map(([id, a]) => `<tr><th>${nm(id)}</th>${a.map((n) => `<td>${n}</td>`).join("")}<td><b>${a.reduce((x, n) => x + n, 0)}</b></td></tr>`).join("")}</tbody></table></div></section></div>
+      <section class="card"><h3>Whole year of one doctor</h3><label class="field row"><span>Doctor</span><select id="fl" data-in="fl">${who.map((id, i) => `<option value="${i}" ${i === line ? "selected" : ""}>${nm(id)}</option>`).join("")}</select></label><div class="key">${CODES.map((k) => `<span><i class="${k.toLowerCase()}"></i>${k}</span>`).join("")}</div></section><section class="minis">${minis}</section>`;
+  }
+
+  // ---------- extra duties ----------
+  const sgn = (n) => (n > 0 ? "+" + n : String(n));
+  function extraView() {
+    const up = S.bal.upto, last = [...Object.keys(S.months), ...Object.keys(S.bal.months), ui.ym].sort().pop();
+    const all = []; for (let m = L.shift(up, 1); m <= last; m = L.shift(m, 1)) all.push(m);
+    const ms = all.slice(-12), before = L.shift(ms[0] || L.shift(up, 1), -1);
+    return `<section class="hero gl c1"><div><h1>Extra duties</h1><p>Each month the lowest total is the base. Every duty above it adds 1, and it adds up month after month.</p></div></section>
+      ${extG().map((g) => { const end = L.balance(S, g.id, last), st = L.balance(S, g.id, before), ex = ms.map((m) => [m, L.extra(S, m, g.id)]), ps = L.order(S, S.people, g.id), v = ps.map((p) => end[p.id]), lo = Math.min(...v), hi = Math.max(1, ...v);
+        if (!ps.length) return ""; const least = ps.filter((p) => end[p.id] === lo);
+        return `<section class="card"><div class="ch"><h3>${esc(g.name)} balance</h3>${btn("exOpen", "Old balance", { i: "plus", c: Object.keys(S.bal.open).length ? "" : "gl m5", d: `data-v="${g.id}"` })}</div>
+          <div class="bal ext">${ps.map((p) => `<div><span>${esc(p.name)}</span><i class="track"><i class="m11" style="width:${Math.max(0, (100 * end[p.id]) / hi)}%"></i></i><b>${end[p.id]}</b></div>`).join("")}</div>
+          <p class="mute">${least.length === ps.length ? "Everybody is equal." : `Lowest: ${least.map((p) => esc(p.name)).join(", ")}. Give the next extra duty here first.`}</p>
+          <div class="scroll plain"><table class="tbl exm"><thead><tr><th>Doctor</th><th><button data-act="exOpen" data-v="${g.id}">Till ${lab3(before)}</button></th>${ex.map(([m, e]) => `<th><button data-act="exMonth" data-v="${m}" data-g="${g.id}">${lab3(m)}<small>${e.full ? "base " + e.base : e.pr ? e.pr + "% placed" : "Empty"}</small></button></th>`).join("")}<th>Total</th></tr></thead>
+          <tbody>${ps.map((p) => `<tr><th>${esc(p.name)}</th><td>${st[p.id]}</td>${ex.map(([, e]) => { const b = e.by[p.id]; return `<td>${!b || (!e.full && b.typed == null) ? '<span class="mute">-</span>' : `${b.n ? sgn(b.n) : 0}<small>${b.total || ""}</small>`}</td>`; }).join("")}<td><b>${end[p.id]}</b></td></tr>`).join("")}</tbody></table></div>
+          <p class="mute">Tap a month to change its numbers. A month counts by itself when 90% of the roster is placed.</p></section>`; }).join("")}`;
+  }
+  const lab3 = (ym) => `${MON[L.parse(ym).m].slice(0, 3)} ${String(L.parse(ym).y).slice(2)}`;
 
   // ---------- requests ----------
   const reqList = (a) => `<ul class="reqs">${a.map((r) => { const p = S.people.find((x) => x.id === r.pid); return `<li class="${r.done ? "done" : ""}"><div><b>${p ? esc(p.name) : "General note"}</b><small>${L.label(r.ym)}${r.days.length ? ": " + r.days.join(", ") : ""}</small>${r.was ? `<p>Changed. Before: X on ${r.was.join(", ")}</p>` : ""}${r.note ? `<p>${esc(r.note)}</p>` : ""}</div><div class="ra">${r.done ? "<small>On the sheet</small>" : btn("reqOk", r.days.length ? "Put X on sheet" : r.was ? "Remove old X" : "Done", { c: "gl m5", d: `data-v="${r.id}"` })}${icb("reqDel", "x", "Delete request", `data-v="${r.id}"`)}</div></li>`; }).join("")}</ul>`;
@@ -336,6 +382,8 @@
     else { const w = L.where(S, ui.ym, L.homeOf(S, ui.ym, pid), d), line = w && (m.ltag[w] || {})[pid]; L.put(S, ui.ym, "tag", pid, d, t === (line || "") ? "" : t || " "); }
     persist();
   }
+  const numRow = (id, lab, sub, v, ph) => `<label class="phr"><span>${lab}${sub ? `<small>${sub}</small>` : ""}</span><input id="${id}" type="number" inputmode="numeric" min="-99" max="999" value="${v == null ? "" : v}" placeholder="${ph}"></label>`;
+  const fridays = (i) => Array.from({ length: L.daysIn(ui.ym) }, (_, d) => d + 1).filter((d) => L.fixed(i, ui.ym, d) === "M11").join(", ") || "no Friday this month";
   const linkBox = (url) => `<input id="lnk" class="lnk" readonly value="${esc(url)}" aria-label="Link">`;
   const W = {
     cell({ pid, d, ex }) {
@@ -360,6 +408,9 @@
     link: ({ url, title, text, msg }) => [title, `<p class="sub">${text}</p><div class="acts">${waBtn(guest && guest.me, msg, "Send on WhatsApp")}${btn("copyLink", "Copy link", { i: "link" })}</div>${linkBox(url)}`],
     full: ({ url, text }) => { const a = S.groups.map((g) => [g, L.order(S, S.people, g.id).filter((p) => p.ph)]).filter((x) => x[1].length); return ["Blank sheet link", `<p class="sub">${L.label(ui.ym)}, all rosters. Whoever opens it can place M5, K2, M11 and X for everybody and send it back to you. Only a blank sheet with the names goes out, nothing you have placed.</p>${a.length ? `<label class="field"><span>Send to</span><select id="to" data-in="to"><option value="">Choose in WhatsApp</option>${a.map(([g, b]) => `<optgroup label="${esc(g.name)}">${b.map((p) => `<option value="${p.ph}">${esc(p.name)}</option>`).join("")}</optgroup>`).join("")}</select></label>` : ""}<div class="acts">${waBtn("", text, "Send on WhatsApp")}${btn("copyLink", "Copy link", { i: "link" })}</div>${linkBox(url)}`]; },
     back: () => ["Send back", `<p class="sub">Write your name, so the person who makes the roster knows who sent it.</p>${F("bn", "Your name", guest.sn, { x: 'maxlength="60" autocomplete="name"' })}${btn("backGo", "Next", { c: "gl m5" })}`],
+    fixWho: () => { const w = L.fixWho(S, ui.ym), ps = L.order(S, S.people, "spec"); return ["Names in the fixed roster", `<p class="sub">From ${L.label(ui.ym)} on. Earlier months stay as they are.</p>${w.map((id, i) => `${i === 4 ? "<hr>" : ""}<label class="phr"><span>Line ${i + 1}<small>M11 on ${fridays(i)}</small></span><select id="fw${i}"><option value="">Not set</option>${ps.map((p) => `<option value="${p.id}" ${p.id === id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>`).join("")}<div class="acts">${btn("fixSave", "Save", { c: "gl m5" })}</div>`]; },
+    exOpen: ({ g }) => { const ms = Array.from({ length: 25 }, (_, i) => L.shift(today(), i - 18)); if (!ms.includes(S.bal.upto)) ms.push(S.bal.upto); return ["Old balance", `<p class="sub">Write how many extra duties each one has so far. The app counts the months after it.</p><label class="phr"><span><b>Counted up to the end of</b></span><select id="xu">${ms.sort().map((m) => `<option value="${m}" ${m === S.bal.upto ? "selected" : ""}>${L.label(m)}</option>`).join("")}</select></label>${L.order(S, S.people, g.id).map((p) => numRow("xp-" + p.id, esc(p.name), "", S.bal.open[p.id], "0")).join("")}<div class="acts">${btn("exOpenSave", "Save", { c: "gl m5" })}</div>`]; },
+    exMonth: ({ g, ym }) => { const e = L.extra(S, ym, g.id); return [`${g.name}, ${L.label(ym)}`, `<p class="sub">Leave a box empty and the app counts it.${e.full ? "" : ` Now ${e.pr}% is placed, so it is not counted yet.`}</p>${numRow("xb", "<b>Base of the month</b>", "Lowest total when empty", e.typed, e.auto)}${L.roll(S, ym, g.id).map((p) => numRow("xp-" + p.id, esc(p.name), `${plural(e.by[p.id].total, "duty").replace("dutys", "duties")}`, e.by[p.id].typed, e.by[p.id].auto)).join("")}<div class="acts">${btn("exMonthSave", "Save", { c: "gl m5" })}</div>`]; },
     phones: () => ["WhatsApp numbers", `<p class="sub">Kept only ${cloud && cloud.st.email ? "in your account" : "in this browser"} and in your backup file. Numbers starting with 01 are read as Bangladesh. For another country, write its code first.</p><label class="phr"><span><b>Your own number</b><small>Sheets sent back come here. It is inside the links you send.</small></span><input type="tel" data-in="ph" data-p="" value="${S.set.me ? "+" + S.set.me : ""}" placeholder="01XXXXXXXXX" maxlength="24"></label>${S.groups.map((g) => `<h4>${esc(g.name)}</h4>${L.order(S, S.people, g.id).map((p) => `<label class="phr"><span>${esc(p.name)}</span><input type="tel" data-in="ph" data-p="${p.id}" value="${p.ph ? "+" + p.ph : ""}" placeholder="01XXXXXXXXX" maxlength="24"></label>`).join("")}`).join("")}<div class="acts">${btn("close", "Done", { c: "gl m5" })}</div>`],
     ready: ({ f, saved }) => ["Send on WhatsApp", `<p>${saved ? `${f.length > 1 ? "The files are" : `<b>${esc(f[0].name)}</b> is`} saved on this device. This browser cannot hand ${f.length > 1 ? "them" : "it"} to WhatsApp, so open WhatsApp, choose the group and attach ${f.length > 1 ? "them" : "it"} there.` : "The file is ready. Press Send, then choose WhatsApp and the group."}</p><div class="acts">${saved ? "" : btn("sendReady", "Send", { i: "chat", c: "gl wa" })}<a class="btn ${saved ? "gl wa" : ""}" target="_blank" rel="noopener" href="https://wa.me/">${ic("chat")}<span>Open WhatsApp</span></a></div>`],
     paste: () => ["Paste a reply link", `<p class="sub">Paste the link here, or the whole WhatsApp message.</p>${F("pst", "Link", "", { area: 1 })}${btn("readPaste", "Open it", { c: "gl m5" })}`],
@@ -533,6 +584,11 @@
     cloudPick(b) { cloud.choose(!!b.dataset.v); close(); toast("Done. Both devices will show the same roster."); },
     cloudOut(b) { close(); cloud.signOut(!!b.dataset.v).then(() => toast("Signed out")); },
     phones() { openModal("phones"); },
+    fixWho() { openModal("fixWho"); }, fixDay(b) { ui.fd = b.dataset.v; render(); }, fixMonth(b) { ui.ym = b.dataset.v; render(); scrollTo(0, 0); }, fixSheet() { ui.g = "spec"; ui.tab = "sheet"; render(); },
+    fixSave() { const a = Array.from({ length: 8 }, (_, i) => val("fw" + i)), u = a.filter(Boolean); if (new Set(u).size < u.length) return toast("The same doctor is in two lines"); close(); change(() => { const k = Object.keys(S.fix).sort(); S.fix = { ...S.fix, [k.length && ui.ym < k[0] ? k[0] : ui.ym]: a }; }, "Names saved"); },
+    exOpen(b) { openModal("exOpen", { g: S.groups.find((g) => g.id === b.dataset.v) }); }, exMonth(b) { openModal("exMonth", { g: S.groups.find((g) => g.id === b.dataset.g), ym: b.dataset.v }); },
+    exOpenSave() { const { g } = ui.modal[1], v = L.order(S, S.people, g.id).map((p) => [p.id, val("xp-" + p.id)]), u = $("#xu").value; close(); change(() => { S.bal.upto = u; for (const [k, x] of v) setNum(S.bal.open, k, x); }, "Old balance saved"); },
+    exMonthSave() { const { g, ym } = ui.modal[1], v = L.roll(S, ym, g.id).map((p) => [p.id, val("xp-" + p.id)]), base = val("xb"); close(); change(() => { const t = S.bal.months[ym] || (S.bal.months[ym] = { base: {}, x: {} }); setNum(t.base, g.id, base); for (const [k, x] of v) setNum(t.x, k, x); if (!Object.keys(t.base).length && !Object.keys(t.x).length) delete S.bal.months[ym]; }, "Saved"); },
     sendReady() { const f = ui.modal[1].f; navigator.share({ files: f }).then(close, async (e) => { if (e.name === "AbortError") return; await download(f); openModal("ready", { f, saved: true }); }); },
     takeIt() {
       const { o, put } = ui.modal[1]; close();
@@ -588,6 +644,7 @@
       openModal("link", { url, title: "Send back", text: `${n} placed. Send it to the person who makes the roster.`, msg: `Roster for ${L.label(ui.ym)}${guest.sn ? " from " + guest.sn : ""}: ${n} placed.\n${url}` });
     },
   };
+  const setNum = (o, k, v) => { if (v === "" || !Number.isFinite(+v)) delete o[k]; else o[k] = Math.max(-99, Math.min(999, Math.round(+v))); };
   function eachCell(fn) { for (const p of L.roll(S, ui.ym, G().id)) { const r = L.month(S, ui.ym).cells[p.id] || {}; for (const d of Object.keys(r)) fn(p.id, +d, r[d]); } }
 
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-act]"); if (b && !b.disabled && A[b.dataset.act]) A[b.dataset.act](b, e); });
@@ -600,6 +657,8 @@
   });
   document.addEventListener("change", (e) => {
     const t = e.target, k = t.dataset.in;
+    if (k === "fl") { ui.fl = +t.value; render(); }
+    if (k === "fd" && /^\d{4}-\d\d-\d\d$/.test(t.value)) { ui.fd = t.value; ui.ym = t.value.slice(0, 7); render(); }
     if (k === "who") { ui.who = t.value; render(); }
     if (k === "work") { const { pid, d } = ui.modal[1], w = t.value; ui.sel = null; change(() => { L.setWork(S, ui.ym, pid, d, w); if (!w) L.put(S, ui.ym, "tag", pid, d, ""); }, w ? `This duty is in ${poolName(w)}` : "This duty is in the usual place"); }
     if (k === "post") { $("#pxl").hidden = t.value !== "+"; if (t.value === "+") $("#px").focus(); }

@@ -200,4 +200,9 @@ body:has(.two-row) .toast{bottom:calc(200px + env(safe-area-inset-bottom))}@medi
 .ph li{justify-content:space-between}.ph .btn{min-height:40px;padding:6px 14px;flex:none}
 .pick button{position:relative}.pick [aria-pressed="true"]::after{content:"X";position:absolute;right:5px;top:2px;font-size:12px}
 #cl{display:contents}.cl{position:relative}.cl i{position:absolute;right:7px;bottom:7px;width:10px;height:10px;border-radius:50%;border:2px solid var(--bg);background:var(--hl)}.cl.ok i{background:var(--good)}.cl.bad i{background:var(--bad)}
-@media(min-width:900px){.tiles{grid-template-columns:repeat(4,1fr)}}@media(max-width:359px){.brand:has(+.tools #cl) b{display:none}}
+@media(max-width:359px){.brand:has(+.tools #cl) b{display:none}}
+.sheet .xt{color:var(--muted);min-width:44px;font-weight:400}.sheet .xt button{font-size:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px}.sheet .xt.df{color:var(--ink);font-weight:700}.sheet .xt small{font-size:11px;font-weight:700;color:var(--ink)}
+.sheet.fx td.sel,.sheet.fx th.sel{background:color-mix(in srgb,var(--hl),var(--surface) 72%)}.sheet.fx td.sel::after{display:none}
+.exm small{display:block;color:var(--muted);font-weight:400;font-size:12px;white-space:nowrap}.exm button{font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:40px;white-space:nowrap}.exm button small{text-decoration:none}.exm th:first-child,.two .tbl th:first-child{white-space:nowrap;position:sticky;left:0;background:var(--surface);z-index:1}
+hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.bal.ext{margin-bottom:12px}.bal.ext~.mute{margin:10px 0}

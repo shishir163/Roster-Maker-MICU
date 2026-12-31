@@ -93,3 +93,26 @@ test("requests from the MICU Roster app", () => {
   s.reqs[0].done = true; s.reqs = L.takeReqs(s, [], "2027-01", 4); eq.deepEqual(s.reqs[0].was, [8, 9]); eq.deepEqual(s.reqs[0].days, []); s.reqs[0].done = true; eq.equal(L.takeReqs(L.clean(s), [], "2027-01", 5), null);
   eq.equal(L.takeReqs(L.blankState(), [{ ...q, ym: "2026-12" }], "2027-01", 1), null);
 });
+
+test("fixed roster repeats every 28 days", () => {
+  const row = (i, ym) => Array.from({ length: L.daysIn(ym) }, (_, d) => L.fixed(i, ym, d + 1) || ".").join(" ");
+  eq.equal(row(0, "2027-01"), ". K2 . M5 . K2 . . . M5 . K2 . M5 . K2 . M5 . K2 . M11 . M5 . K2 . M5 . K2 .");
+  eq.equal(row(1, "2027-01"), "M11 . M5 . K2 . M5 . K2 . M5 . K2 . . . M5 . K2 . M5 . K2 . M5 . K2 . M11 . M5");
+  eq.equal(row(2, "2027-01"), ". M5 . K2 . M5 . M11 . K2 . M5 . K2 . M5 . K2 . M5 . . . K2 . M5 . K2 . M5 .");
+  eq.equal(row(3, "2027-01"), ". . K2 . M5 . K2 . M5 . K2 . M5 . M11 . K2 . M5 . K2 . M5 . K2 . M5 . . . K2");
+  eq.deepEqual([0, 1, 2, 3].map((i) => L.fixCount(i, "2027-01").total), [15, 17, 15, 15]); eq.deepEqual([0, 5, 2, 7].map((i) => L.fixCount(i, "2027-02").total), [14, 14, 14, 14]);
+  eq.equal(row(6, "2027-05"), row(2, "2027-05")); eq.equal(L.fixed(2, "2027-03", 5), "M11"); eq.equal(L.fixed(3, "2027-03", 12), "M11"); eq.equal(L.fixed(1, "2026-12", 4), "M11");
+  // every day of ten years: two in the morning, two at night; M11 only on Fridays
+  for (let y = 2027; y < 2037; y++) for (let m = 0; m < 12; m++) { const ym = L.ymOf(y, m); for (let d = 1; d <= L.daysIn(ym); d++) { const a = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => L.fixed(i, ym, d)).filter(Boolean).sort().join(); eq.equal(a, L.dow(ym, d) === 5 ? "M11,M11" : "K2,K2,M5,M5", ym + "-" + d); } }
+  const s = L.blankState(); eq.deepEqual(L.clean({ ...s, fix: undefined }).fix, s.fix); s.fix["2027-06"] = ["s2", "s1", "s3", "s4", "", "s6", "s7", "s8"]; eq.deepEqual(L.clean(s), s); eq.equal(L.fixWho(s, "2027-05")[0], "s1"); eq.equal(L.fixWho(s, "2028-01")[0], "s2"); eq.equal(L.fixWho(s, "2026-01")[0], "s1");
+});
+test("extra duties add up", () => {
+  const s = L.blankState(), full = (ym, ids) => { for (let d = 1; d <= L.daysIn(ym); d++) for (const id of ids(d)) L.put(s, ym, "cells", id, d, "M11"); };
+  s.groups[1].m = s.groups[1].n = 1; s.bal.open = { r1: 5, r2: 6 };
+  full("2027-01", () => ["r1"]); full("2027-02", (d) => ["r" + (((d - 1) % 6) + 1)]); // 28 days: r1 to r4 do 10, r5 and r6 do 8
+  eq.deepEqual(L.balance(s, "rmo", "2027-01"), { r1: 5, r2: 6, r3: 0, r4: 0, r5: 0, r6: 0 }); // January is inside the old balance
+  eq.deepEqual(L.balance(s, "rmo", "2027-02"), { r1: 7, r2: 8, r3: 2, r4: 2, r5: 0, r6: 0 });
+  L.put(s, "2027-03", "cells", "r1", 1, "M11"); eq.equal(L.extra(s, "2027-03", "rmo").full, false); eq.equal(L.balance(s, "rmo", "2027-03").r1, 7); // unfinished month waits
+  s.bal.months["2027-02"] = { base: { rmo: 9 }, x: { r5: 3 } }; eq.deepEqual(L.balance(s, "rmo", "2027-03"), { r1: 6, r2: 7, r3: 1, r4: 1, r5: 3, r6: 0 }); eq.deepEqual(L.clean(s), s);
+  eq.deepEqual(L.clean({ ...s, bal: { upto: "x", open: { r1: "<b>", r2: "4", r3: "" } } }).bal, { upto: "2027-01", open: { r2: 4 }, months: {} });
+});
