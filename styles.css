@@ -139,3 +139,10 @@ textarea,input:not([type="checkbox"]),select{width:100%;font-size:16px;padding:1
 @media(min-width:900px){.nav{width:84px}body:has(.nav){padding-left:84px}body:has(.nav) .pal{left:84px}main.wide{padding-left:10px;padding-right:10px}.sheet th,.sheet td{min-width:31px}.sheet .nm{width:138px;min-width:138px;max-width:138px}.nm button{font-size:13.5px;padding:4px 7px}.sheet .t{min-width:33px}.sheet thead .t{font-size:12.5px}.sheet .tot{min-width:46px}.c b{margin:0 1px;font-size:12.5px}}
 .mini{display:flex;flex-direction:column}.field.row{justify-content:start}
 @media(max-width:560px){.hero .mname{font-size:18px;white-space:nowrap}.hero .mnav .icb{width:34px}.hero .big{font-size:48px}.brand{font-size:16px}}
+/* choosing a block */
+.c.rs{box-shadow:inset 0 0 0 100px color-mix(in srgb,var(--hl),transparent 62%)}.c.rs::after{content:"";position:absolute;inset:0;border:1.5px solid var(--hl);pointer-events:none}
+.corner button{width:100%;min-height:44px;font-weight:700;font-size:13.5px;text-decoration:underline;text-align:center}
+.pal.two-row{flex-wrap:wrap}.ptop{flex:1 0 100%;display:flex;justify-content:center;align-items:center;gap:14px;font-weight:700;font-size:15px}.ptop .btn{min-height:40px;padding:6px 14px;flex:none;max-width:none;font-size:14.5px;border-radius:12px}
+.pal button{padding:0 2px}main.wide:has(.two-row){padding-bottom:calc(230px + env(safe-area-inset-bottom))}
+@media(max-width:560px){.pal{gap:6px}.pal>button{font-size:15px}}
+body:has(.two-row) .toast{bottom:calc(200px + env(safe-area-inset-bottom))}@media(min-width:900px){body:has(.two-row) .toast{bottom:130px}}

@@ -12,7 +12,8 @@
 
   let S = L.clean(Store.load()) || L.blankState(), guest = null, past = [], future = [], cur = "";
   const now = () => new Date(), today = () => L.ymOf(now().getFullYear(), now().getMonth());
-  const ui = { tab: "home", ym: today(), g: "", brush: "", sel: null, who: "", stats: true, modal: null, keepX: false };
+  const ui = { tab: "home", ym: today(), g: "", brush: "", sel: null, who: "", stats: true, modal: null, mode: false, rng: null, open: "" };
+  let clip = null; // last block copied here: { cells, text }
   // From the 15th on, the roster being made is next month's.
   if (now().getDate() >= 15) ui.ym = L.shift(ui.ym, 1);
   const G = () => S.groups.find((g) => g.id === ui.g) || S.groups[0];
@@ -36,6 +37,7 @@
   const TABS = [["home", "Home", "home"], ["sheet", "Roster", "grid"], ["year", "Year", "year"], ["reqs", "Requests", "inbox"], ["team", "Doctors", "team"]];
   function render() {
     const r = document.documentElement, sc = $("#scroll"), x = sc && [sc.scrollLeft, sc.scrollTop], y = scrollY, view = ui.tab + ui.ym + ui.g;
+    if (cur !== view) { ui.rng = null; ui.open = ""; if (ui.tab !== "sheet") ui.mode = false; }
     r.dataset.theme = S.set.theme; r.dataset.font = S.set.font; r.dataset.weight = S.set.bold ? "bold" : "normal";
     const bg = getComputedStyle(r).getPropertyValue("--bg").trim(); $('meta[name="theme-color"]').content = bg;
     const open = S.reqs.filter((q) => !q.done).length;
@@ -85,25 +87,27 @@
   function sheetView() {
     const ym = ui.ym, g = G(), N = L.daysIn(ym), people = L.roll(S, ym, g.id), q = L.need(S, ym, g), m = L.month(S, ym), isNow = ym === today(), td = now().getDate();
     const D = Array.from({ length: N }, (_, i) => i + 1), fri = (d) => L.dow(ym, d) === 5;
+    const inR = (i, d) => ui.rng && i >= ui.rng.r1 && i <= ui.rng.r2 && d >= ui.rng.c1 && d <= ui.rng.c2;
     const cls = (d) => (fri(d) ? " fri" : "") + (isNow && d === td ? " tdy" : "");
-    const head = `<tr><th class="nm corner">${MON[L.parse(ym).m].slice(0, 3).toUpperCase()}.${String(L.parse(ym).y).slice(2)}</th>${D.map((d) => `<th class="dh${cls(d)}"><button data-act="day" data-d="${d}" aria-label="${d} ${MON[L.parse(ym).m]}">${d}<small>${DOW[L.dow(ym, d)]}</small></button></th>`).join("")}<th class="t">M5</th><th class="t">K2</th><th class="t">M11</th><th class="t tot">Total</th></tr>`;
+    const head = `<tr><th class="nm corner">${ui.mode ? '<button data-act="rngAll">Select all</button>' : `${MON[L.parse(ym).m].slice(0, 3).toUpperCase()}.${String(L.parse(ym).y).slice(2)}`}</th>${D.map((d) => `<th class="dh${cls(d)}"><button data-act="day" data-d="${d}" aria-label="${d} ${MON[L.parse(ym).m]}">${d}<small>${DOW[L.dow(ym, d)]}</small></button></th>`).join("")}<th class="t">M5</th><th class="t">K2</th><th class="t">M11</th><th class="t tot">Total</th></tr>`;
     const body = people.map((p, i) => {
       const c = L.count(S, ym, p.id);
       const cells = D.map((d) => {
         const v = L.get(S, ym, p.id, d), is = L.cellIssue(S, ym, p.id, d), rq = L.reqOn(S, ym, p.id, d), mk = L.flag(S, ym, "mark", p.id, d), lk = L.flag(S, ym, "lock", p.id, d), sel = ui.sel && ui.sel.pid === p.id && ui.sel.d === d;
-        return `<td class="c${cls(d)}${sel ? " sel" : ""}${mk ? " mk-" + mk : ""}" data-act="cell" data-p="${p.id}" data-d="${d}"${is ? ` title="${esc(is.text)}"` : ""}>${v ? `<b class="${v === "X" ? "x" : "gl " + v.toLowerCase()}${is ? " is-" + is.sev : ""}">${v}</b>` : rq ? '<b class="rq">ask</b>' : ""}${lk ? '<i class="lk"></i>' : ""}</td>`;
+        return `<td class="c${cls(d)}${sel && !ui.mode ? " sel" : ""}${inR(i, d) ? " rs" : ""}${mk ? " mk-" + mk : ""}" data-act="cell" data-p="${p.id}" data-d="${d}" data-i="${i}"${is ? ` title="${esc(is.text)}"` : ""}>${v ? `<b class="${v === "X" ? "x" : "gl " + v.toLowerCase()}${is ? " is-" + is.sev : ""}">${v}</b>` : rq ? '<b class="rq">ask</b>' : ""}${lk ? '<i class="lk"></i>' : ""}</td>`;
       }).join("");
       return `<tr><th class="nm"><button data-act="${guest ? "none" : "editPerson"}" data-v="${p.id}"><span>${esc(p.name)}</span>${S.set.showId && p.emp ? `<small>${esc(p.emp)}</small>` : ""}</button></th>${cells}<td class="t">${c.M5}</td><td class="t">${c.K2}</td><td class="t">${c.M11}</td><td class="t tot">${c.total}</td></tr>${p.gap && i < people.length - 1 ? `<tr class="gap"><th class="nm"></th>${D.map((d) => `<td class="${cls(d)}"></td>`).join("")}<td colspan="4"></td></tr>` : ""}`;
     }).join("");
     const cv = (k, t) => `<tr class="cov"><th class="nm">${t} <small>needs ${q[k]}</small></th>${D.map((d) => { const n = L.cover(S, ym, g, d)[k]; return `<td class="${n === q[k] ? "ok" : n < q[k] ? "low" : "hi"}">${n}</td>`; }).join("")}<td colspan="4"></td></tr>`;
     const is = L.issues(S, ym, g), placed = people.some((p) => m.cells[p.id]);
-    const pal = `<div class="pal" role="toolbar" aria-label="Duty to place">${["M5", "K2", "M11", "X"].map((k) => `<button class="gl ${k.toLowerCase()}" data-act="brush" data-v="${k}" aria-pressed="${ui.brush === k}">${k}</button>`).join("")}<button class="gl er" data-act="brush" data-v="-" aria-pressed="${ui.brush === "-"}">Erase</button></div>`;
+    const pal = ui.mode ? `<div class="pal two-row" role="toolbar" aria-label="Copy and paste"><div class="ptop"><span id="rinfo">${rngText()}</span>${btn("copyTable", "Copy with names")}</div>${[["copy", "Copy", "m5"], ["cut", "Cut", "k2"], ["pasteHere", "Paste", "m11"], ["rngClear", "Clear", "er"], ["selMode", "Done", "er"]].map(([a, t, c]) => `<button class="gl ${c}" data-act="${a}">${t}</button>`).join("")}</div>`
+      : `<div class="pal" role="toolbar" aria-label="Duty to place">${["M5", "K2", "M11", "X"].map((k) => `<button class="gl ${k.toLowerCase()}" data-act="brush" data-v="${k}" aria-pressed="${ui.brush === k}">${k}</button>`).join("")}<button class="gl er" data-act="brush" data-v="-" aria-pressed="${ui.brush === "-"}">Erase</button><button class="gl er" data-act="selMode">Copy</button></div>`;
     return `${guest ? "" : `<div class="bar1">${monthNav()}${groupSeg()}</div>
       <div class="acts">${btn("auto", "Auto draft", { i: "wand", c: "gl m5" })}${btn("export", "Excel, PDF", { i: "out", c: "gl m11" })}${btn("shareFill", "Send blank", { i: "link" })}${btn("sheetMore", "More", { i: "more" })}</div>`}
       <h1 class="stitle">${guest ? esc(L.title(S, ym, g)) : `<button data-act="editTitle" title="Change the title">${esc(L.title(S, ym, g))}</button>`}</h1>
       ${m.roll && !guest ? `<div class="note">This month keeps the names it was made with. ${btn("unfreeze", "Use the present doctors list")}</div>` : ""}
       ${people.length ? `<div class="scroll" id="scroll" tabindex="0" aria-label="Roster sheet"><table class="sheet"><thead>${head}</thead><tbody>${body}${cv("m", "Morning")}${cv("n", "Night")}</tbody></table></div>` : `<div class="card empty"><p>No doctors in this roster yet.</p>${btn("addPerson", "Add doctor", { i: "plus", c: "gl m5" })}</div>`}
-      ${pal}<p class="hint">${ui.brush ? `Tap the boxes to ${ui.brush === "-" ? "empty them" : "place " + ui.brush}. Tap the button again to stop.` : "Choose a duty below, then tap the boxes. Or tap one box to pick its duty."}</p>
+      ${pal}<p class="hint">${ui.mode ? "Tap a box, then the last box of the block. Tap a name for its row, a date for its column." : ui.brush ? `Tap the boxes to ${ui.brush === "-" ? "empty them" : "place " + ui.brush}. Tap the button again to stop.` : "Choose a duty below, then tap the boxes. Or tap one box to pick its duty."}</p>
       ${guest ? "" : `<div class="two"><section class="card"><h3>Directions under the sheet</h3><textarea id="dir" data-in="dir" rows="5" placeholder="Written under the table in Excel, PDF and picture">${esc(m.dir[g.id] || "")}</textarea>${prevDir(g) ? btn("copyDir", "Copy from last month") : ""}</section>
       <section class="card"><h3>To check <small>${is.length || "nothing"}</small></h3>${!placed ? '<p class="mute">Checks appear once duties are placed.</p>' : is.length ? `<ul class="list chk">${is.slice(0, 60).map((x) => `<li class="${x.sev}"><button data-act="goto" data-d="${x.d}" data-p="${x.pid || ""}"><b>${x.d}</b><span>${esc(x.text)}</span></button></li>`).join("")}</ul>` : `<p>${ic("ok")} Every shift is covered and everybody has rest.</p>`}</section></div>`}`;
   }
@@ -125,6 +129,113 @@
     if (v !== was) place(pid, d, v); else render();
     const q = DUTY[v] && L.reqOn(S, ui.ym, pid, d); if (q) toast(`${person(pid).name} asked to be off on ${d} ${MON[L.parse(ui.ym).m]}`, true);
   }
+
+  // ---------- choosing a block, copy, cut, paste ----------
+  const rows = () => L.roll(S, ui.ym, G().id);
+  const box = (a, b) => ({ r1: Math.min(a[0], b[0]), r2: Math.max(a[0], b[0]), c1: Math.min(a[1], b[1]), c2: Math.max(a[1], b[1]), a, b });
+  function rngText() {
+    const g = ui.rng; if (!g) return clip ? "Copied. Tap where to paste." : "Tap a box, name or date";
+    const r = g.r2 - g.r1 + 1, c = g.c2 - g.c1 + 1; return r === 1 && c === 1 ? "1 box" : `${plural(r, "row")}, ${plural(c, "day")}`;
+  }
+  function paintRng() {
+    const g = ui.rng; for (const t of $$("td.c")) t.classList.toggle("rs", !!g && +t.dataset.i >= g.r1 && +t.dataset.i <= g.r2 && +t.dataset.d >= g.c1 && +t.dataset.d <= g.c2);
+    const e = $("#rinfo"); if (e) e.textContent = rngText();
+  }
+  // First tap starts a block, the next tap of the same kind ends it.
+  function mark2(kind, a, b, more) {
+    if ((ui.open === kind || more) && ui.rng) { const o = ui.rng; ui.rng = box([Math.min(a[0], o.a[0]), Math.min(a[1], o.a[1])], [Math.max(b[0], o.b[0]), Math.max(b[1], o.b[1])]); ui.rng.a = o.a; ui.rng.b = o.b; ui.open = more ? kind : ""; }
+    else { ui.rng = box(a, b); ui.open = kind; }
+    paintRng();
+  }
+  // The block to work on: the chosen one, or the single box last used.
+  function target() {
+    if (ui.rng) return ui.rng;
+    const i = ui.sel ? rows().findIndex((p) => p.id === ui.sel.pid) : -1; return i < 0 ? null : box([i, ui.sel.d], [i, ui.sel.d]);
+  }
+  const fixed = (pid, d) => (guest ? !!(guest.base[pid] || {})[d] : !!L.flag(S, ui.ym, "lock", pid, d));
+  function grab() {
+    const g = target(); if (!g) { toast("Choose the boxes first"); return null; }
+    const a = rows(), cells = [], out = [];
+    for (let i = g.r1; i <= g.r2; i++) {
+      const r = []; for (let d = g.c1; d <= g.c2; d++) r.push(L.get(S, ui.ym, a[i].id, d)); cells.push(r); out.push(r.join("\t"));
+      if (a[i].gap && i < g.r2) out.push(r.map(() => "").join("\t")); // the blank line of the sheet, so rows match in Excel
+    }
+    clip = { cells, text: out.join("\n") }; ui.open = "";
+    return { g, n: cells.length * cells[0].length };
+  }
+  function toClipboard(text, html) {
+    const old = () => { const t = document.createElement("textarea"); t.value = text; t.style.cssText = "position:fixed;top:0;opacity:0"; document.body.append(t); t.select(); quiet = true; const ok = document.execCommand("copy"); quiet = false; t.remove(); if (!ok) throw new Error("blocked"); };
+    try {
+      if (html && window.ClipboardItem && navigator.clipboard.write) return navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob([text], { type: "text/plain" }), "text/html": new Blob([html], { type: "text/html" }) })]).catch(old);
+      if (navigator.clipboard) return navigator.clipboard.writeText(text).catch(old);
+      old(); return Promise.resolve();
+    } catch (e) { return Promise.reject(e); }
+  }
+  let quiet = false;
+  function wipe(g, v) {
+    const a = rows(); let skip = 0, n = 0; const todo = [];
+    for (let i = g.r1; i <= g.r2; i++) for (let d = g.c1; d <= g.c2; d++) { const w = L.get(S, ui.ym, a[i].id, d); if (w === v) continue; if (fixed(a[i].id, d)) skip++; else { todo.push([a[i].id, d]); n++; } }
+    if (n) change(() => { for (const [p, d] of todo) L.put(S, ui.ym, "cells", p, d, v); });
+    return { n, skip };
+  }
+  const locked = (k) => (k ? ` ${plural(k, "locked box").replace("boxs", "boxes")} left as ${k === 1 ? "it was" : "they were"}.` : "");
+  function pasteText(text) {
+    text = String(text || "").replace(/\r\n?/g, "\n").replace(/\n$/, "");
+    const a = rows(), N = L.daysIn(ui.ym), own = clip && text === clip.text, o = own ? { cells: clip.cells } : L.readBlock(text, a, N);
+    if (!o) return toast("There are no duties (M5, K2, M11, X) in what was copied");
+    const put = []; let lost = 0, done = null;
+    if (o.named) put.push(...o.named);
+    else {
+      const g = target(); if (!g) return toast("Tap the box where the paste should start, then press Paste");
+      const H = o.cells.length, W = o.cells[0].length, gh = g.r2 - g.r1 + 1, gw = g.c2 - g.c1 + 1;
+      // A bigger block than what was copied is filled by repeating it, as Excel does.
+      const ry = gh > H && gh % H === 0 ? gh / H : 1, rx = gw > W && gw % W === 0 ? gw / W : 1; let i = g.r1, last = g.r1, passed = -1;
+      for (let k = 0; k < H * ry; k++) {
+        const r = o.cells[k % H];
+        // The blank line of an Excel sheet falls on the blank line of this one.
+        if (!own && H > 1 && i > g.r1 && i !== passed && a[i - 1] && a[i - 1].gap && r.every((v) => !v)) { passed = i; continue; }
+        for (let c = 0; c < W * rx; c++) { const d = g.c1 + c, v = r[c % W]; if (a[i] && d <= N) put.push([a[i].id, d, v]); else if (v) lost++; }
+        if (a[i]) last = i; i++;
+      }
+      done = box([g.r1, g.c1], [last, Math.min(N, g.c1 + W * rx - 1)]);
+    }
+    let skip = 0; const todo = put.filter(([p, d, v]) => { if (L.get(S, ui.ym, p, d) === v) return false; if (fixed(p, d)) { skip++; return false; } return true; });
+    ui.open = ""; if (done && ui.mode) ui.rng = done;
+    if (todo.length) change(() => { for (const [p, d, v] of todo) L.put(S, ui.ym, "cells", p, d, v); }); else render();
+    toast((todo.length ? "Pasted." : "Nothing changed.") + locked(skip) + (lost ? ` ${plural(lost, "duty").replace("dutys", "duties")} did not fit in the sheet.` : "") + (o.unknown && o.unknown.length ? ` Not in this roster: ${o.unknown.slice(0, 4).join(", ")}.` : ""), !!todo.length);
+  }
+  // The chosen rows and days with names, dates and totals, coloured like the Excel sheet.
+  function tableOut() {
+    const a = rows(), N = L.daysIn(ui.ym), g = ui.rng || box([0, 1], [a.length - 1, N]), ids = S.set.showId && a.some((p) => p.emp), full = g.c1 === 1 && g.c2 === N, D = []; for (let d = g.c1; d <= g.c2; d++) D.push(d);
+    const T = [], fri = (d) => L.dow(ui.ym, d) === 5, red = "background:#FF2A1B;", M = { blue: "#A9D6E5", green: "#2BF52B", pink: "#DDA6A6", yellow: "#FFE14D" };
+    const pre = (x, y) => [[x, ""], ...(ids ? [[y, ""]] : [])], tail = (v) => (full ? v.map((x) => [x, ""]) : []);
+    T.push([...pre(MON[L.parse(ui.ym).m].slice(0, 3).toUpperCase() + "." + String(L.parse(ui.ym).y).slice(2), "ID"), ...D.map((d) => [d, fri(d) ? red : ""]), ...tail(["M5", "K2", "M11", "TOTAL"])]);
+    T.push([...pre("", ""), ...D.map((d) => [DOW[L.dow(ui.ym, d)], fri(d) ? red : ""]), ...tail(["", "", "", ""])]);
+    for (let i = g.r1; i <= g.r2; i++) {
+      const p = a[i], c = L.count(S, ui.ym, p.id);
+      T.push([...pre(p.name, p.emp), ...D.map((d) => { const v = L.get(S, ui.ym, p.id, d), k = L.flag(S, ui.ym, "mark", p.id, d) || (v === "X" ? "blue" : ""); return [v, fri(d) && (!k || v === "X") ? red : k ? `background:${M[k]};` : ""]; }), ...tail([c.M5, c.K2, c.M11, c.total])]);
+      if (p.gap && i < g.r2) T.push([...pre("", ""), ...D.map((d) => ["", fri(d) ? red : ""]), ...tail(["", "", "", ""])]);
+    }
+    return { text: T.map((r) => r.map((c) => c[0]).join("\t")).join("\n"), html: `<table style="border-collapse:collapse">${T.map((r) => `<tr>${r.map(([v, s], j) => `<td style="border:1px solid #000;text-align:center;font-weight:bold;${s}${ids && j === 1 ? "mso-number-format:'\\@';" : ""}">${esc(v)}</td>`).join("")}</tr>`).join("")}</table>` };
+  }
+  // Laptop: drag over boxes to choose them.
+  let drag = null, dragged = false;
+  document.addEventListener("pointerdown", (e) => { dragged = false; const c = e.pointerType === "mouse" && !e.button && !e.shiftKey && !ui.brush && e.target.closest("td.c"); drag = c ? [+c.dataset.i, +c.dataset.d] : null; });
+  document.addEventListener("pointerover", (e) => {
+    const c = drag && e.target.closest && e.target.closest("td.c"); if (!c) return;
+    const b = [+c.dataset.i, +c.dataset.d]; if (!dragged && b[0] === drag[0] && b[1] === drag[1]) return;
+    dragged = true; ui.rng = box(drag, b); ui.open = ""; paintRng();
+  });
+  document.addEventListener("pointerup", () => { if (drag && dragged && !ui.mode) { ui.mode = true; setTimeout(render); } drag = null; });
+  for (const k of ["copy", "cut"]) document.addEventListener(k, (e) => {
+    if (quiet || ui.tab !== "sheet" || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || "") || String(getSelection()) || !target() || (guest && guest.t !== "fill")) return;
+    e.preventDefault(); if (ui.modal) close(); const r = grab(); e.clipboardData.setData("text/plain", clip.text);
+    if (k === "cut") { const w = wipe(r.g, ""); toast("Cut." + locked(w.skip), !!w.n); } else toast("Copied");
+  });
+  document.addEventListener("paste", (e) => {
+    if (ui.tab !== "sheet" || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || "") || (guest && guest.t !== "fill")) return;
+    e.preventDefault(); if (ui.modal) close(); pasteText(e.clipboardData.getData("text/plain"));
+  });
 
   // ---------- year ----------
   function yearView() {
@@ -204,6 +315,7 @@
       <h4>Font</h4><div class="seg">${FONTS.map(([k, t]) => `<button data-act="font" data-v="${k}" style="font-family:${t}" aria-selected="${S.set.font === k}">${t}</button>`).join("")}</div><div class="seg">${[["", "Normal"], ["1", "Bold"]].map(([k, t]) => `<button data-act="weight" data-v="${k}" aria-selected="${S.set.bold === !!k}">${t}</button>`).join("")}</div>
       <label class="check"><input type="checkbox" data-in="showId" id="sid" ${S.set.showId ? "checked" : ""}> Show IDs on the sheet and in files</label>
       <h4>Backup</h4><p class="mute">The rosters are kept in this browser only. Use a backup file to move them to your other device.</p><div class="acts">${btn("backup", "Download backup", { c: "gl m5" })}<label class="btn"><span>Open backup</span><input type="file" id="file" data-in="restore" accept=".json,application/json" hidden></label></div>`],
+    pasteBox: () => ["Paste", `<p class="sub">Your browser did not hand over what you copied. Press and hold in the box, choose Paste, then press the button.</p>${F("pbx", "Copied boxes", "", { area: 1 })}${btn("pasteBoxGo", "Place on the sheet", { c: "gl m5" })}`],
     guestHelp: () => ["Place your duties", `<p>This is a blank ${esc(G().name)} roster for ${L.label(ui.ym)}. Choose a duty at the bottom, tap the boxes, then press <b>Send back</b>.</p>${btn("close", "Start", { c: "gl m5" })}`],
   };
   function openModal(k, a) { ui.modal = [k, a || {}]; drawModal(true); }
@@ -285,13 +397,26 @@
 
   // ---------- actions ----------
   const A = {
-    none() {}, close, undo() { travel(past, future); $("#toast").classList.remove("on"); }, redo() { travel(future, past); },
+    none(b) { if (ui.mode && b.dataset.v) A.rowPick(b); }, close,
+    selMode() { ui.mode = !ui.mode; ui.brush = ""; ui.rng = null; ui.open = ""; ui.sel = null; render(); },
+    rngAll() { ui.rng = box([0, 1], [rows().length - 1, L.daysIn(ui.ym)]); ui.open = ""; paintRng(); },
+    rowPick(b, e) { const i = rows().findIndex((p) => p.id === b.dataset.v); mark2("row", [i, 1], [i, L.daysIn(ui.ym)], e && e.shiftKey); },
+    copy() { const r = grab(); if (r) toClipboard(clip.text).then(() => toast("Copied. Paste it here or in Excel."), () => toast("Copied for this app only. The browser did not allow copying outside.")); },
+    cut() { const r = grab(); if (!r) return; const p = toClipboard(clip.text), w = wipe(r.g, ""); p.catch(() => {}).then(() => toast("Cut." + locked(w.skip), !!w.n)); },
+    rngClear() { const g = target(); if (!g) return toast("Choose the boxes first"); const w = wipe(g, ""); toast((w.n ? "Cleared." : "Nothing to clear.") + locked(w.skip), !!w.n); },
+    pasteHere() {
+      const ask = () => openModal("pasteBox");
+      if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then((t) => (t.trim() || (clip && t === clip.text) ? pasteText(t) : clip ? pasteText(clip.text) : toast("Nothing has been copied yet")), () => (clip ? pasteText(clip.text) : ask()));
+      else clip ? pasteText(clip.text) : ask();
+    },
+    pasteBoxGo() { const t = $("#pbx").value; close(); pasteText(t); },
+    copyTable() { const t = tableOut(); toClipboard(t.text, t.html).then(() => toast("Copied with names, dates and totals. Paste it in Excel."), () => toast("The browser did not allow copying")); }, undo() { travel(past, future); $("#toast").classList.remove("on"); }, redo() { travel(future, past); },
     tab(b) { ui.tab = b.dataset.v; ui.sel = null; render(); }, group(b) { ui.g = b.dataset.v; ui.who = ""; ui.sel = null; render(); },
     mon(b) { ui.ym = L.shift(ui.ym, +b.dataset.v); ui.sel = null; render(); }, pickMonth() { openModal("pickMonth"); }, setMonth(b) { ui.ym = b.dataset.v; close(); render(); },
     openGroup(b) { ui.g = b.dataset.v; ui.tab = "sheet"; render(); }, openMonth(b) { ui.ym = b.dataset.v; ui.tab = "sheet"; render(); },
     settings() { openModal("settings"); }, export() { ui.exp = ui.tab === "sheet" ? "one" : "all"; openModal("export"); }, expScope(b) { ui.exp = b.dataset.v; drawModal(); },
     save(b) { output(b.dataset.v); }, send(b) { output(b.dataset.v, true); },
-    cell(b) { tapCell(b.dataset.p, +b.dataset.d); }, brush(b) { ui.brush = ui.brush === b.dataset.v ? "" : b.dataset.v; render(); }, day(b) { openModal("day", { d: +b.dataset.d }); },
+    cell(b, e) { if (dragged) return; const at = [+b.dataset.i, +b.dataset.d]; if (e.shiftKey && !ui.mode) { const t = target(); ui.mode = true; ui.brush = ""; render(); ui.rng = t || box(at, at); } if (ui.mode) return mark2("cell", at, at, e.shiftKey); tapCell(b.dataset.p, +b.dataset.d); }, brush(b) { ui.brush = ui.brush === b.dataset.v ? "" : b.dataset.v; render(); }, day(b, e) { if (ui.mode) return mark2("col", [0, +b.dataset.d], [rows().length - 1, +b.dataset.d], e.shiftKey); openModal("day", { d: +b.dataset.d }); },
     set(b) { const { pid, d } = ui.modal[1]; close(); place(pid, d, b.dataset.v); },
     mark(b) { const { pid, d } = ui.modal[1]; change(() => L.put(S, ui.ym, "mark", pid, d, b.dataset.v)); },
     lock() { const { pid, d } = ui.modal[1]; change(() => L.put(S, ui.ym, "lock", pid, d, L.flag(S, ui.ym, "lock", pid, d) ? 0 : 1)); },
@@ -328,7 +453,7 @@
     reqOk(b) { const r = S.reqs.find((x) => x.id === b.dataset.v), busy = r.days.filter((d) => DUTY[L.get(S, r.ym, r.pid, d)]); change(() => { r.done = true; for (const d of r.days) if (!L.get(S, r.ym, r.pid, d)) L.put(S, r.ym, "cells", r.pid, d, "X"); }, busy.length ? `Already on duty on ${busy.join(", ")}. The other days have X.` : r.days.length ? "X placed on the sheet" : "Marked done"); },
     reqDel(b) { const r = S.reqs.find((x) => x.id === b.dataset.v); change(() => { S.reqs = S.reqs.filter((x) => x !== r); if (r.done) for (const d of r.days) if (L.get(S, r.ym, r.pid, d) === "X") L.put(S, r.ym, "cells", r.pid, d, ""); }, "Request deleted"); },
     addPerson(b) { openModal("person", { isNew: true, p: { id: "p" + L.uid(), g: b.dataset.g || G().id, name: "", emp: "", gap: false } }); },
-    editPerson(b) { const p = S.people.find((x) => x.id === b.dataset.v); if (p) openModal("person", { p }); else toast("This doctor is no longer in the list"); },
+    editPerson(b, e) { if (ui.mode && ui.tab === "sheet") return A.rowPick(b, e); const p = S.people.find((x) => x.id === b.dataset.v); if (p) openModal("person", { p }); else toast("This doctor is no longer in the list"); },
     savePerson() { const { p, isNew } = ui.modal[1], n = val("pn"); if (!n) return toast("Write the name first"); const v = { name: n, emp: val("pe"), g: $("#pg").value, gap: $("#pb").checked }; close(); editPeople(() => { if (isNew) S.people.push({ ...p, ...v }); else Object.assign(S.people.find((x) => x.id === p.id), v); }, isNew ? `${n} added` : "Saved"); },
     delPerson() { openModal("del", { p: ui.modal[1].p }); },
     delNow(b) {
@@ -363,7 +488,7 @@
   };
   function eachCell(fn) { for (const p of L.roll(S, ui.ym, G().id)) { const r = L.month(S, ui.ym).cells[p.id] || {}; for (const d of Object.keys(r)) fn(p.id, +d, r[d]); } }
 
-  document.addEventListener("click", (e) => { const b = e.target.closest("[data-act]"); if (b && !b.disabled && A[b.dataset.act]) A[b.dataset.act](b); });
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-act]"); if (b && !b.disabled && A[b.dataset.act]) A[b.dataset.act](b, e); });
   document.addEventListener("input", (e) => {
     const t = e.target;
     if (t.dataset.in === "dir") { L.monthRW(S, ui.ym).dir[G().id] = t.value; persist(); }
@@ -378,9 +503,21 @@
   });
   // Laptop: arrows move, 5 = M5, 2 or K = K2, 1 = M11, X = X, Delete empties.
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { if (ui.modal) close(); else if (ui.brush) { ui.brush = ""; render(); } return; }
+    if (e.key === "Escape") { if (ui.modal) close(); else if (ui.mode) A.selMode(); else if (ui.brush) { ui.brush = ""; render(); } return; }
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); return e.shiftKey ? A.redo() : A.undo(); }
+    if (ui.tab === "sheet" && !e.altKey && !ui.modal && (ui.rng || (e.shiftKey && ui.sel)) && !(guest && guest.t !== "fill")) {
+      const st = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key], fill = { 5: "M5", m: "M5", 2: "K2", k: "K2", 1: "M11", x: "X", delete: "", backspace: "", 0: "" }[e.key.toLowerCase()];
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") { e.preventDefault(); return A.rngAll(); }
+      if (e.ctrlKey || e.metaKey) return;
+      if (st) {
+        e.preventDefault(); const g = target(), end = g.b, lim = (v, a, b) => Math.max(a, Math.min(b, v)), nx = [lim(end[0] + st[0], 0, rows().length - 1), lim(end[1] + st[1], 1, L.daysIn(ui.ym))];
+        if (!ui.mode) { ui.mode = true; ui.brush = ""; render(); } ui.rng = e.shiftKey ? box(g.a, nx) : box(nx, nx); ui.open = ""; paintRng();
+        const c = $(`td.c[data-i="${nx[0]}"][data-d="${nx[1]}"]`); if (c) c.scrollIntoView({ block: "nearest", inline: "nearest" }); return;
+      }
+      if (fill !== undefined && ui.rng) { e.preventDefault(); const w = wipe(ui.rng, fill); if (w.skip) toast(locked(w.skip).trim()); return; }
+    }
+    if (ui.mode) return;
     if (ui.tab !== "sheet" || !ui.sel || e.ctrlKey || e.metaKey || e.altKey || (ui.modal && ui.modal[0] !== "cell")) return;
     const a = L.roll(S, ui.ym, G().id), i = a.findIndex((p) => p.id === ui.sel.pid), mv = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key];
     if (i < 0) return;

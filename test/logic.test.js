@@ -35,3 +35,12 @@ test("clean() drops what does not belong", () => {
   eq.deepEqual(L.clean(s).months["2027-02"].cells, { s1: { 1: "M5" } }); eq.equal(L.clean(s).months.bad, undefined);
 });
 test("past months keep their names", () => { const s = L.blankState(); L.put(s, "2027-01", "cells", "s1", 1, "M5"); L.freeze(s, "2027-02"); s.people[0].name = "NEW"; eq.equal(L.roll(s, "2027-01", "spec")[0].name, "DR SPECIALIST 1"); });
+
+test("reads blocks copied from Excel", () => {
+  const P = [{ id: "a", name: "DR A", emp: "" }, { id: "b", name: "Dr. B", emp: "77" }];
+  eq.deepEqual(L.readBlock("m5\t\tM 11\r\nOFF\tX\tK2\r\n", P, 31), { cells: [["M5", "", "M11"], ["", "X", "K2"]] });
+  eq.deepEqual(L.readBlock("DR A\t001\tM5\t\t1\nDR B\t077\t\tK2\t1", P, 31), { cells: [["M5", ""], ["", "K2"]] });
+  eq.deepEqual(L.readBlock("JAN\t30\t31\tTOTAL\n\tSAT\tSUN\t\nDR B\tM5\t\t1\n\t\t\t\nDR A\t\tK2\t1\nDR Z\tX\tM5\t1", P, 30), { named: [["b", 30, "M5"], ["a", 30, ""]], unknown: ["DR Z"] });
+  eq.equal(L.readBlock("hello there", P, 31), null);
+  eq.deepEqual(L.readBlock("\t", P, 31), { cells: [["", ""]] });
+});

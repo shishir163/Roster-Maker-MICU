@@ -204,6 +204,39 @@
     return out;
   }
 
+  // ---------- copy and paste ----------
+  // Reads a block copied from Excel, Sheets or this app (tab separated text).
+  // Returns { cells: [[code]] } to place at the chosen box, or { named: [[pid, day, code]], unknown: [names] }
+  // when the block brings its own dates and names. null = no duties in it.
+  function readBlock(text, people, N) {
+    const lines = String(text).replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n").slice(0, 200).map((l) => l.split("\t").slice(0, 80).map((c) => c.trim().replace(/^"(.*)"$/s, "$1").trim()));
+    const code = (c) => { const t = c.toUpperCase().replace(/\s+/g, ""); return DUTY[t] || t === "X" ? t : ["", "OFF", "N/A", "NA", "-", "."].includes(t) ? "" : null; };
+    const W = Math.max(...lines.map((l) => l.length)), R = lines.map((l) => Array.from({ length: W }, (_, i) => l[i] || ""));
+    const norm = (t) => t.toUpperCase().replace(/[^\p{L}\p{N}]/gu, "");
+    const who = (row, end) => { for (let i = 0; i < end; i++) { const t = norm(row[i]); const p = t && people.find((x) => norm(x.name) === t || (x.emp && norm(x.emp) === t)); if (p) return p; } return null; };
+    const dayOf = (c) => { const m = c.match(/^(\d{1,2})(?:[/.-]\d{1,2}[/.-]\d{2,4})?$/); return m ? +m[1] : 0; };
+    if (!R.some((r) => r.some((c) => code(c)))) return R.some((r) => r.some((c) => code(c) === null)) ? null : { cells: R.map((r) => r.map(() => "")) };
+    // A row of running dates: go by dates, and by names when they are there.
+    for (let h = 0; h < Math.min(R.length, 6); h++) {
+      const a = R[h].findIndex((c, i) => dayOf(c) && dayOf(R[h][i + 1] || "") === dayOf(c) + 1); if (a < 1) continue;
+      let b = a; while (b + 1 < W && dayOf(R[h][b + 1]) === dayOf(R[h][b]) + 1) b++;
+      const named = [], unknown = []; let hit = 0;
+      for (const r of R.slice(h + 1)) {
+        const p = who(r, a), lab = r.slice(0, a).find((c) => c);
+        if (!p) { if (lab && r.slice(a, b + 1).some((c) => code(c))) unknown.push(lab); continue; }
+        hit++; for (let i = a; i <= b; i++) { const d = dayOf(R[h][i]), v = code(r[i]); if (d <= N && v !== null) named.push([p.id, d, v]); }
+      }
+      if (hit) return { named, unknown };
+    }
+    // Otherwise drop name, ID, date and total cells around the duties.
+    let rows = R, alien = (c) => code(c) === null;
+    let l = 0, r = W - 1; const col = (i) => rows.map((x) => x[i]);
+    while (l < r && col(l).some(alien) && !col(l).some((c) => code(c))) l++;
+    while (r > l && col(r).some(alien) && !col(r).some((c) => code(c))) r--;
+    rows = rows.map((x) => x.slice(l, r + 1)).filter((x) => x.some((c) => code(c)) || !x.some(alien));
+    return { cells: rows.map((x) => x.map((c) => code(c) || "")) };
+  }
+
   // ---------- links ----------
   const CH = { M5: "5", K2: "2", M11: "1", X: "X" }, HC = { 5: "M5", 2: "K2", 1: "M11", X: "X" };
   const rowOut = (row, N) => { let t = ""; for (let d = 1; d <= N; d++) t += CH[(row || {})[d]] || "."; return t.replace(/\.+$/, ""); };
@@ -217,6 +250,6 @@
     } catch (e) { return null; }
   }
 
-  root.L = { DUTY, MON, DOW, pad, parse, ymOf, shift, daysIn, dow, label, uid, blankState, clean, days, newMonth, month, monthRW, roll, get, flag, put, need, title, reqOn, freeze, count, cover, progress, rest, cellIssue, issues, draft, rowOut, rowIn, enc, dec };
+  root.L = { DUTY, MON, DOW, pad, parse, ymOf, shift, daysIn, dow, label, uid, blankState, clean, days, newMonth, month, monthRW, roll, get, flag, put, need, title, reqOn, freeze, count, cover, progress, rest, cellIssue, issues, draft, rowOut, rowIn, readBlock, enc, dec };
   if (typeof module !== "undefined") module.exports = root.L;
 })(typeof window !== "undefined" ? window : globalThis);
