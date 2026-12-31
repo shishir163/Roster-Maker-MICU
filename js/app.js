@@ -144,7 +144,7 @@
     const pal = ui.mode ? `<div class="pal two-row" role="toolbar" aria-label="Copy and paste"><div class="ptop"><span id="rinfo">${rngText()}</span>${btn("copyTable", "Copy with names")}</div>${[["copy", "Copy", "m5"], ["cut", "Cut", "k2"], ["pasteHere", "Paste", "m11"], ["rngClear", "Clear", "er"], ["selMode", "Done", "er"]].map(([a, t, c]) => `<button class="gl ${c}" data-act="${a}">${t}</button>`).join("")}</div>`
       : `<div class="pal" role="toolbar" aria-label="Duty to place">${CODES.map((k) => `<button class="gl ${k.toLowerCase()}" data-act="brush" data-v="${k}" aria-pressed="${ui.brush === k}">${k}</button>`).join("")}${XS.map(([k, t]) => `<button class="gl ${xc(k)}" data-act="brush" data-v="${k}" aria-pressed="${ui.brush === k}">X<small>${t}</small></button>`).join("")}<button class="gl er" data-act="brush" data-v="-" aria-pressed="${ui.brush === "-"}">Erase</button><button class="gl er" data-act="selMode">Copy</button></div>`;
     return `${guest ? `<p class="full1">${ic("star")}<span><b>Blank sheet for ${L.label(ym)}.</b> You can place M5, K2, M11 and X for everybody. Then press Send back.</span></p>${S.groups.length > 1 ? `<div class="bar1">${groupSeg()}</div>` : ""}` : `<div class="bar1">${monthNav()}${groupSeg()}</div>
-      <div class="acts">${btn("export", "Excel, PDF", { i: "out", c: "gl m11" })}${btn("shareFill", "Blank sheet link", { i: "link" })}${btn("sheetMore", "More", { i: "more" })}</div>`}
+      <div class="acts">${btn("export", "Excel, PDF", { i: "out", c: "gl m11" })}${btn("shareFill", "Blank sheet link", { i: "link" })}${btn("sheetMore", "More", { i: "more" })}${btn("live", "Send to MICU Roster", { i: "up" })}</div>`}
       <h1 class="stitle">${guest ? esc(L.title(S, ym, g)) : `<button data-act="editTitle" title="Change the title">${esc(L.title(S, ym, g))}</button>`}</h1>
       ${m.roll && !guest ? `<div class="note">This month keeps the names it was made with. ${btn("unfreeze", "Use the present doctors list")}</div>` : ""}
       ${people.length ? `<div class="scroll" id="scroll" tabindex="0" aria-label="Roster sheet"><table class="sheet"><thead>${head}</thead><tbody>${body}${cv("m", "Morning")}${cv("n", "Night")}</tbody></table></div>` : `<div class="card empty"><p>No doctors in this roster yet.</p>${btn("addPerson", "Add doctor", { i: "plus", c: "gl m5" })}</div>`}
@@ -402,7 +402,7 @@
       const one = ui.exp === "one", nid = S.people.filter((p) => !p.emp).length;
       return ["Excel, PDF, picture", `<p class="sub">${L.label(ui.ym)}</p><div class="seg">${[["one", esc(G().name) + " only"], ["all", "All rosters"]].map(([v, t]) => `<button data-act="expScope" data-v="${v}" aria-selected="${(one ? "one" : "all") === v}">${t}</button>`).join("")}</div>
         <div class="stack">${[["xlsx", "Excel", "Your usual sheet, with working totals"], ["pdf", "PDF", "A4, one page for each roster"], ["png", "Picture", "To drop straight into the group"]].map(([k, t, s]) => `<div class="opt two2"><span><b>${t}</b><small>${s}</small></span>${btn("save", "Save", { c: "gl m5", d: `data-v="${k}"` })}${btn("send", "WhatsApp", { i: "chat", c: "gl wa", d: `data-v="${k}"` })}</div>`).join("")}<p class="mute">Press WhatsApp, then choose your group.</p>
-        <div class="opt two2"><span><b>File for MICU Central Roster</b><small>${nid ? `${plural(nid, "doctor")} without an ID will be left out` : "Upload it there to give everybody the month"}</small></span>${btn("save", "Save", { d: 'data-v="micu"' })}</div></div>`];
+        <div class="opt two2"><span><b>MICU Roster app</b><small>Everybody sees the month there. Or save it as a file${nid ? ` (${plural(nid, "doctor")} without an ID will be left out)` : ""}</small></span>${btn("live", "Send", { i: "up", c: "gl m5" })}${btn("save", "File", { d: 'data-v="micu"' })}</div></div>`];
     },
     // A link that a guest sends back.
     link: ({ url, title, text, msg }) => [title, `<p class="sub">${text}</p><div class="acts">${waBtn(guest && guest.me, msg, "Send on WhatsApp")}${btn("copyLink", "Copy link", { i: "link" })}</div>${linkBox(url)}`],
@@ -411,6 +411,22 @@
     fixWho: () => { const w = L.fixWho(S, ui.ym), ps = L.order(S, S.people, "spec"); return ["Names in the fixed roster", `<p class="sub">From ${L.label(ui.ym)} on. Earlier months stay as they are.</p>${w.map((id, i) => `${i === 4 ? "<hr>" : ""}<label class="phr"><span>Line ${i + 1}<small>M11 on ${fridays(i)}</small></span><select id="fw${i}"><option value="">Not set</option>${ps.map((p) => `<option value="${p.id}" ${p.id === id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>`).join("")}<div class="acts">${btn("fixSave", "Save", { c: "gl m5" })}</div>`]; },
     exOpen: ({ g }) => { const ms = Array.from({ length: 25 }, (_, i) => L.shift(today(), i - 18)); if (!ms.includes(S.bal.upto)) ms.push(S.bal.upto); return ["Old balance", `<p class="sub">Write how many extra duties each one has so far. You write the months after it one by one.</p><label class="phr"><span><b>Counted up to the end of</b></span><select id="xu">${ms.sort().map((m) => `<option value="${m}" ${m === S.bal.upto ? "selected" : ""}>${L.label(m)}</option>`).join("")}</select></label>${L.order(S, S.people, g.id).map((p) => numRow("xp-" + p.id, esc(p.name), "", S.bal.open[p.id], "0")).join("")}<div class="acts">${btn("exOpenSave", "Save", { c: "gl m5" })}</div>`]; },
     exMonth: ({ g, ym }) => [`${g.name}, ${L.label(ym)}`, `<p class="sub">Write how many each one did more or less this month. Minus for less. Leave it empty when there is nothing.</p>${L.roll(S, ym, g.id).map((p) => numRow("xp-" + p.id, esc(p.name), `${plural(L.count(S, ym, p.id).total, "duty").replace("dutys", "duties")} this month, balance before ${L.balance(S, p.id, L.shift(ym, -1))}`, L.extra(S, ym, p.id), "0")).join("")}<div class="acts">${btn("exMonthSave", "Save", { c: "gl m5" })}</div>`],
+    live: (a) => {
+      const t = `Send ${L.label(a.ym)} to MICU Roster`;
+      if (a.err) return [t, `<p class="note bad">${esc(a.err)}</p><div class="acts">${btn("live", "Try again", { c: "gl m5" })}</div>`];
+      if (a.done) return ["Sent to MICU Roster", `<p>${ic("ok")} ${a.done}</p><div class="acts">${btn("close", "Done", { c: "gl m5" })}${a.back ? btn("liveBack", "Put back as it was") : ""}</div>`];
+      if (!a.live || a.busy) return [t, `<p class="mute">${a.busy ? "Sending…" : "Reading the MICU Roster app…"}</p>`];
+      const p = a.plan, ch = p.rows.filter((r) => r.diff.length), go = ch.filter((r) => !a.skip.has(r.id)), own = ch.some((r) => r.diff.some((x) => x.own)), n = p.rows.reduce((s, r) => s + Object.keys(r.days).length, 0), old = Store.load(SENT), pr = S.groups.map((g) => [g, L.progress(S, a.ym, g)]).filter((x) => x[1] < 100);
+      const day = (x) => `<span${x.own ? ' class="own"' : ""}><b>${x.d}</b> ${x.a || "off"} ${ic("right")} ${x.b || "off"}</span>`;
+      const miss = p.miss.length ? `<h4>Who are they in MICU Roster?</h4><p class="mute">These doctors have no ID here, or the ID is not in MICU Roster. They are not sent until you choose. The ID is saved, so this is asked once.</p>${p.miss.map((m) => m.here ? `<label class="phr"><span>${esc(m.name)}${m.emp ? `<small>ID ${esc(m.emp)} not found there</small>` : ""}</span><select data-miss="${m.pid}"><option value="">Choose</option>${p.rest.map((q) => `<option value="${esc(q.id)}" ${a.guess[m.pid] === q.id ? "selected" : ""}>${esc(q.name)}, ${esc(q.id)}</option>`).join("")}</select></label>` : `<p>${esc(m.name)}: no longer in your doctors list, not sent.</p>`).join("")}${p.miss.some((m) => m.here) ? `<div class="acts">${btn("liveIds", "Save these IDs", { c: "gl m5" })}</div>` : ""}` : "";
+      return [t, `<p class="sub">Matched by ID, so the order does not matter. Only M5, K2 and M11 go. No X, no brackets, no notes.</p>
+        ${pr.length ? `<p class="note">${pr.map(([g, v]) => `${esc(g.name)} roster is ${v}% placed`).join(". ")}.</p>` : ""}${p.twice.map(([x, y, id]) => `<p class="note bad">${esc(x)} and ${esc(y)} have the same ID ${esc(id)}. Only the first is sent.</p>`).join("")}${miss}
+        <h4>What will change there</h4>${own ? '<p class="note bad">The marked days were changed in the MICU Roster app after the last upload. Sending replaces them. Take the tick off to leave a doctor as they are there.</p>' : ""}
+        ${ch.length ? `<div class="lv">${ch.map((r) => `<div><label class="check"><input type="checkbox" data-in="skip" data-v="${esc(r.id)}" ${a.skip.has(r.id) ? "" : "checked"}><span><b>${esc(r.name)}</b><small>ID ${esc(r.id)}${r.live && r.live.trim().toLowerCase() !== r.name.trim().toLowerCase() ? `, there: ${esc(r.live)}` : ""}</small></span></label><p>${r.diff.map(day).join("")}</p></div>`).join("")}</div>` : `<p>${ic("ok")} ${p.rows.length ? "Nothing. MICU Roster already has the same duties." : "Nobody is matched yet."}</p>`}
+        ${p.rest.length && !p.miss.length ? `<p class="mute">Not in this roster, so left as they are there: ${p.rest.map((q) => esc(q.name)).join(", ")}.</p>` : ""}
+        <div class="acts">${go.length ? btn("liveGo", `Send ${plural(go.length, "doctor")}`, { i: "up", c: "gl m11", d: n ? "" : "disabled" }) : ""}${btn("close", "Not now")}</div>${n ? "" : '<p class="mute">No duties are placed in this month.</p>'}
+        ${old && old.ym === a.ym && old.uid === cloud.st.email ? `<div class="acts">${btn("liveBack", `Undo the last sending (${esc(old.at)})`)}</div>` : ""}`];
+    },
     phones: () => ["WhatsApp numbers", `<p class="sub">Kept only ${cloud && cloud.st.email ? "in your account" : "in this browser"} and in your backup file. Numbers starting with 01 are read as Bangladesh. For another country, write its code first.</p><label class="phr"><span><b>Your own number</b><small>Sheets sent back come here. It is inside the links you send.</small></span><input type="tel" data-in="ph" data-p="" value="${S.set.me ? "+" + S.set.me : ""}" placeholder="01XXXXXXXXX" maxlength="24"></label>${S.groups.map((g) => `<h4>${esc(g.name)}</h4>${L.order(S, S.people, g.id).map((p) => `<label class="phr"><span>${esc(p.name)}</span><input type="tel" data-in="ph" data-p="${p.id}" value="${p.ph ? "+" + p.ph : ""}" placeholder="01XXXXXXXXX" maxlength="24"></label>`).join("")}`).join("")}<div class="acts">${btn("close", "Done", { c: "gl m5" })}</div>`],
     ready: ({ f, saved }) => ["Send on WhatsApp", `<p>${saved ? `${f.length > 1 ? "The files are" : `<b>${esc(f[0].name)}</b> is`} saved on this device. This browser cannot hand ${f.length > 1 ? "them" : "it"} to WhatsApp, so open WhatsApp, choose the group and attach ${f.length > 1 ? "them" : "it"} there.` : "The file is ready. Press Send, then choose WhatsApp and the group."}</p><div class="acts">${saved ? "" : btn("sendReady", "Send", { i: "chat", c: "gl wa" })}<a class="btn ${saved ? "gl wa" : ""}" target="_blank" rel="noopener" href="https://wa.me/">${ic("chat")}<span>Open WhatsApp</span></a></div>`],
     paste: () => ["Paste a reply link", `<p class="sub">Paste the link here, or the whole WhatsApp message.</p>${F("pst", "Link", "", { area: 1 })}${btn("readPaste", "Open it", { c: "gl m5" })}`],
@@ -528,6 +544,32 @@
     } catch (e) { console.error(e); toast("The file could not be made: " + e.message); }
   }
 
+  // ---------- to the MICU Roster app ----------
+  const SENT = "roster-maker-sent"; // what was there before the last sending, to put it back
+  const isLive = (a) => ui.modal && ui.modal[1] === a;
+  async function liveOpen(ym) {
+    if (!cloud || !cloud.st.email) { openModal("online"); return toast("First sign in with the MICU Roster admin account"); }
+    const a = { ym, skip: new Set() }; openModal("live", a);
+    try { a.live = await cloud.hubRead(ym); livePlan(a); } catch (e) { console.error(e); a.err = "Could not read the MICU Roster app: " + e.message; }
+    if (isLive(a)) drawModal(true);
+  }
+  function livePlan(a) {
+    a.plan = L.livePlan(S, a.ym, a.live); a.guess = {};
+    for (const q of a.plan.rest) { const p = L.guess(S, q.name); if (p && !a.guess[p.id]) a.guess[p.id] = q.id; }
+  }
+  async function liveSend(a, rows, base, back) {
+    a.busy = true; drawModal();
+    try {
+      await cloud.hubWrite(a.ym, rows, a.live, base);
+      if (back) { Store.save(null, SENT); a.done = `${L.label(a.ym)} in MICU Roster is again as it was before.`; }
+      else {
+        const t = now(); a.back = Store.save({ ym: a.ym, uid: cloud.st.email, at: `${t.getDate()} ${MON[t.getMonth()].slice(0, 3)}, ${L.pad(t.getHours())}:${L.pad(t.getMinutes())}`, rows: rows.map((r) => ({ id: r.id, was: r.days, days: r.was })), base: a.live.base || a.live.rosters }, SENT);
+        a.done = `${plural(rows.length, "doctor")} updated in ${L.label(a.ym)}. Everybody can see it in the MICU Roster app now.`;
+      }
+    } catch (e) { if (e.code !== "changed") console.error(e); a.err = e.code === "changed" ? "Somebody changed this month in the MICU Roster app just now, so nothing was sent. Press Try again to see the present duties." : "Nothing was sent: " + e.message; }
+    a.busy = false; if (isLive(a)) drawModal(true); else toast(a.err || "Sent to MICU Roster");
+  }
+
   const enter = (how) => { const e = val("ce"), p = $("#cp").value; if (!e || p.length < 8) return toast(e ? "The password needs at least 8 letters or numbers" : "Write your email"); cloud[how](e, p).then(() => { if (cloud.st.mode !== "choose" && ui.modal && ui.modal[0] === "online") close(); toast("Signed in"); }, (x) => toast(x.message)); };
 
   // ---------- actions ----------
@@ -590,6 +632,10 @@
     exOpenSave() { const { g } = ui.modal[1], v = L.order(S, S.people, g.id).map((p) => [p.id, val("xp-" + p.id)]), u = $("#xu").value; close(); change(() => { S.bal.upto = u; for (const [k, x] of v) setNum(S.bal.open, k, x); }, "Old balance saved"); },
     exMonthSave() { const { g, ym } = ui.modal[1], v = L.roll(S, ym, g.id).map((p) => [p.id, val("xp-" + p.id)]); close(); change(() => { const t = S.bal.months[ym] || (S.bal.months[ym] = { x: {} }); for (const [k, x] of v) setNum(t.x, k, x); if (!Object.keys(t.x).length) delete S.bal.months[ym]; }, "Saved"); },
     step(b) { const i = b.parentNode.querySelector("input"); i.value = Math.max(-99, Math.min(999, (+i.value || 0) + +b.dataset.v)); },
+    live() { liveOpen(ui.modal && ui.modal[0] === "live" ? ui.modal[1].ym : ui.ym); },
+    liveIds() { const a = ui.modal[1], v = $$("[data-miss]").map((x) => [x.dataset.miss, x.value]).filter((x) => x[1]); if (!v.length) return toast("Choose the names first"); if (new Set(v.map((x) => x[1])).size < v.length) return toast("The same person is chosen twice"); change(() => { for (const [p, id] of v) S.people.find((x) => x.id === p).emp = id; }, "IDs saved"); livePlan(a); drawModal(); },
+    liveGo() { const a = ui.modal[1]; liveSend(a, a.plan.rows.filter((r) => r.diff.length && !a.skip.has(r.id))); },
+    liveBack() { const a = ui.modal[1], o = Store.load(SENT); if (!o) return; a.done = ""; liveSend(a, o.rows, o.base, true); },
     sendReady() { const f = ui.modal[1].f; navigator.share({ files: f }).then(close, async (e) => { if (e.name === "AbortError") return; await download(f); openModal("ready", { f, saved: true }); }); },
     takeIt() {
       const { o, put } = ui.modal[1]; close();
@@ -658,6 +704,7 @@
   });
   document.addEventListener("change", (e) => {
     const t = e.target, k = t.dataset.in;
+    if (k === "skip") { const a = ui.modal[1]; t.checked ? a.skip.delete(t.dataset.v) : a.skip.add(t.dataset.v); drawModal(); }
     if (k === "fl") { ui.fl = +t.value; render(); }
     if (k === "fd" && /^\d{4}-\d\d-\d\d$/.test(t.value)) { ui.fd = t.value; ui.ym = t.value.slice(0, 7); render(); }
     if (k === "who") { ui.who = t.value; render(); }

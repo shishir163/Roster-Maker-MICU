@@ -92,8 +92,28 @@
     ready.catch((e) => { console.error(e); set("error", "Online saving could not start. The roster is still kept here."); });
     addEventListener("pagehide", flush); document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
     addEventListener("offline", () => { if (user && st.mode !== "choose") set("offline"); });
+    // ----- the MICU Roster app, in the same Firebase project: people/{ID}, roster/{month}_{ID}, months/{month}.base = the roster as uploaded -----
+    const hubWords = (e) => { throw new Error(e.code === "permission-denied" ? "Only the MICU Roster admin account can do this" : e.code === "unavailable" ? "No internet" : e.code || e.message); };
+    async function hubRead(ym) {
+      const get = (q) => F.getDocsFromServer(q), at = F.collection;
+      const [p, r, m] = await Promise.all([get(at(db, "people")), get(F.query(at(db, "roster"), F.where("month", "==", ym))), get(F.query(at(db, "months")))]).catch(hubWords);
+      const people = p.docs.map((d) => ({ id: d.id, name: d.data().name || "", order: d.data().order || 0 })).sort((a, b) => a.order - b.order), rosters = {}; r.forEach((d) => { rosters[d.data().emp] = d.data().days || {}; });
+      const x = m.docs.find((d) => d.id === ym); return { people, rosters, base: (x && x.data().base) || null };
+    }
+    // rows: [{ id, was, days }]. Nothing is written if a doctor changed one of these rows since it was read (was).
+    // base: what counts as the original roster there from now on; without it, the sent rows do.
+    async function hubWrite(ym, rows, live, base) {
+      await F.runTransaction(db, async (t) => {
+        const ref = (id) => F.doc(db, "roster", ym + "_" + id), got = await Promise.all(rows.map((r) => t.get(ref(r.id))));
+        got.forEach((d, i) => { if (!same(d.exists() ? d.data().days || {} : {}, rows[i].was)) throw Object.assign(new Error("changed"), { code: "changed" }); });
+        for (const r of rows) t.set(ref(r.id), { month: ym, emp: r.id, days: r.days, updatedAt: F.serverTimestamp(), updatedBy: "ADMIN" });
+        t.set(F.doc(F.collection(db, "log")), { ts: F.serverTimestamp(), ym, kind: "import", by: "ADMIN", byName: "Admin, from Roster Maker", uid: user.uid, count: rows.length });
+        const b = base || { ...live.rosters, ...(live.base || {}), ...Object.fromEntries(rows.map((r) => [r.id, r.days])) };
+        t.set(F.doc(db, "months", ym), { base: b, baseAt: F.serverTimestamp() }, { mergeFields: ["base", "baseAt"] });
+      }).catch((e) => { if (e.code === "changed") throw e; hubWords(e); });
+    }
     return {
-      st,
+      st, hubRead, hubWrite,
       changed() { if (!user || st.mode === "choose") return; if (st.mode === "ok") set("saving"); clearTimeout(timer); timer = setTimeout(flush, 350); },
       reload() { base = Store.load(KEY); }, // another tab moved on
       signIn: async (e, p) => { await ready; await tell(F.signInWithEmailAndPassword(auth, e, p)); },

@@ -114,3 +114,13 @@ test("extra duties are typed by hand and added up", () => {
   eq.deepEqual(L.clean(s), s);
   eq.deepEqual(L.clean({ ...s, bal: { upto: "x", open: { r1: "<b>", r2: "4", r3: "" }, months: { "2027-02": { base: { rmo: 9 }, x: {} } } } }).bal, { upto: "2027-01", open: { r2: 4 }, months: {} });
 });
+
+test("a month for the MICU Roster app", () => {
+  const s = L.blankState(), ym = "2027-02"; s.people[0].emp = "b1"; s.people[1].emp = "77"; s.people[2].emp = "77"; s.people[8].emp = "500"; s.people[9].emp = "999";
+  L.put(s, ym, "cells", "s1", 1, "M11"); L.setWork(s, ym, "s1", 1, "rmo-1"); L.put(s, ym, "tag", "s1", 1, "S"); L.put(s, ym, "cells", "s1", 2, "X"); L.put(s, ym, "cells", "r1", 28, "K2");
+  const live = { people: [{ id: "500", name: "R One" }, { id: "B1", name: "S One" }, { id: "77", name: "S Two" }, { id: "9", name: "Other" }], rosters: { B1: { "02": "M5", "03": "K2" }, 77: { "05": "M5" }, 9: { "01": "M5" } }, base: { B1: { "03": "K2" }, 77: { "05": "M5" } } };
+  const p = L.livePlan(s, ym, live), one = p.rows.find((r) => r.id === "B1");
+  eq.deepEqual(one.days, { "01": "M11" }); eq.deepEqual(one.diff, [{ d: 1, a: "", b: "M11", own: false }, { d: 2, a: "M5", b: "", own: true }, { d: 3, a: "K2", b: "", own: false }]);
+  eq.deepEqual(p.rows.map((r) => r.id), ["B1", "77", "500"]); eq.deepEqual(p.rows[1].diff, [{ d: 5, a: "M5", b: "", own: false }]); eq.equal(p.twice.length, 1); eq.deepEqual(p.rest.map((q) => q.id), ["9"]);
+  eq.equal(p.miss.length, 10); eq.equal(p.miss.find((m) => m.pid === "r2").emp, "999");
+});

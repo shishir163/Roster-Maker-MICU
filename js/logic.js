@@ -132,6 +132,22 @@
   function fixed(line, ym, d) { const { y, m } = parse(ym), n = Math.round((Date.UTC(y, m, d) - Date.UTC(2027, 0, 1)) / 864e5); return { M: "M5", K: "K2", F: "M11" }[CYCLE[line % 4][((n % 28) + 28) % 28]] || ""; }
   function fixCount(line, ym) { const c = { M5: 0, K2: 0, M11: 0, total: 0 }; for (let d = 1; d <= daysIn(ym); d++) { const v = fixed(line, ym, d); if (v) { c[v]++; c.total += DUTY[v].pts; } } return c; }
 
+  // ----- a finished month for the MICU Roster app: matched by ID, only M5, K2 and M11, one duty a day whatever post it was for -----
+  // live = { people: [{id, name}], rosters: { id: { "01": "M5" } }, base: the roster as last uploaded there, or null }
+  function livePlan(s, ym, live) {
+    const N = daysIn(ym), ids = live.people.map((q) => q.id), low = (x) => String(x || "").trim().toLowerCase(), out = { rows: [], miss: [], twice: [], rest: [] }, seen = {};
+    for (const g of s.groups) for (const p of roll(s, ym, g.id)) {
+      const now = s.people.find((x) => x.id === p.id), emp = String((now || p).emp || p.emp || "").trim(), id = ids.includes(emp) ? emp : (ids.filter((x) => emp && low(x) === low(emp)).length === 1 && ids.find((x) => low(x) === low(emp))) || "";
+      if (!id) { out.miss.push({ pid: p.id, name: p.name, emp, here: !!now }); continue; }
+      if (seen[id]) { out.twice.push([seen[id], p.name, id]); continue; } seen[id] = p.name;
+      const days = {}, was = live.rosters[id] || {}, base = live.base && live.base[id], diff = [];
+      for (let d = 1; d <= N; d++) { const k = pad(d), v = get(s, ym, p.id, d), a = DUTY[was[k]] ? was[k] : "", b = DUTY[v] ? v : ""; if (b) days[k] = b; if (a !== b) diff.push({ d, a, b, own: !!base && a !== (DUTY[base[k]] ? base[k] : "") }); }
+      out.rows.push({ pid: p.id, id, name: p.name, live: live.people.find((q) => q.id === id).name || "", was, days, diff });
+    }
+    for (const q of live.people) if (!seen[q.id]) out.rest.push(q);
+    return out;
+  }
+
   // ----- extra duties: typed by hand for each month, plus or minus. The app only adds them to the old balance. -----
   const extra = (s, ym, pid) => { const v = ((s.bal.months[ym] || {}).x || {})[pid]; return ym > s.bal.upto && v != null ? v : null; };
   // Balance of a doctor at the end of a month.
@@ -334,6 +350,6 @@
     } catch (e) { return null; }
   }
 
-  root.L = { DUTY, MON, DOW, pad, parse, ymOf, shift, daysIn, dow, label, uid, blankState, clean, days, newMonth, month, monthRW, roll, everyone, order, poolOf, where, group, homeOf, lines, val, code, tag, text, setVal, setWork, get, flag, put, need, title, reqOn, freeze, count, cover, progress, rest, cellIssue, issues, rowOut, rowIn, readBlock, enc, dec, pack, unpack, phone, takeReqs, guess, fixWho, fixed, fixCount, extra, balance };
+  root.L = { DUTY, MON, DOW, pad, parse, ymOf, shift, daysIn, dow, label, uid, blankState, clean, days, newMonth, month, monthRW, roll, everyone, order, poolOf, where, group, homeOf, lines, val, code, tag, text, setVal, setWork, get, flag, put, need, title, reqOn, freeze, count, cover, progress, rest, cellIssue, issues, rowOut, rowIn, readBlock, enc, dec, pack, unpack, phone, takeReqs, guess, fixWho, fixed, fixCount, extra, balance, livePlan };
   if (typeof module !== "undefined") module.exports = root.L;
 })(typeof window !== "undefined" ? window : globalThis);
