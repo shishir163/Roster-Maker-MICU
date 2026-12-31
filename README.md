@@ -5,7 +5,7 @@ Makes monthly 12 and 24 hour duty rosters (M5 morning, K2 night, M11 24 hours, X
 - **Roster**: month sheet with dates, weekdays and totals (M11 counts as 2), checks for rest and cover, undo. A duty done in another pool goes on an added line there. Any duty can carry your own text in brackets, such as M11 (S).
 - **Copy**: choose boxes, rows or columns to copy, cut and paste, also to and from Excel (Ctrl+C, Ctrl+V on a laptop).
 - **Fixed roster** (specialists): the 28 day sequence that repeats all year, for any month or date, with the names of its lines editable from a month on. Only for the admin, not in the files.
-- **Extra duties** (other rosters): each month every duty above the base adds 1 to the doctor's balance. The old balance, the base and every number can be typed.
+- **Extra duties** (other rosters): the admin types for each month who did more or less (+1, -3). The app adds it to the old balance and shows both beside the totals. Not in the files.
 - **Blank sheet link**: a link for anybody the admin chooses. It opens a blank sheet where M5, K2, M11 and X can be placed for everybody in all rosters, and sends a reply link.
 - **WhatsApp**: links open WhatsApp with the text ready; Excel, PDF and picture go through the share menu of the device. Numbers are kept only in the browser and the backup file.
 - **Files**: Excel, PDF, picture, and the upload layout of MICU Central Roster.

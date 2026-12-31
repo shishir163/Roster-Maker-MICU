@@ -1,5 +1,5 @@
 // Works offline. Newest files first when online; raise the number after changing the file list.
-const CACHE = "roster-maker-v4";
+const CACHE = "roster-maker-v5";
 const FILES = ["./", "index.html", "styles.css", "js/logic.js", "js/export.js", "js/store.js", "js/firebase-config.js", "js/cloud.js", "js/firebase.js", "js/app.js", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", ...["poppins", "lato", "roboto"].flatMap((f) => [`fonts/${f}-400.woff2`, `fonts/${f}-700.woff2`])];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith("roster-maker-") && x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())); });

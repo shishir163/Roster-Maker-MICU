@@ -205,4 +205,6 @@ body:has(.two-row) .toast{bottom:calc(200px + env(safe-area-inset-bottom))}@medi
 .sheet.fx td.sel,.sheet.fx th.sel{background:color-mix(in srgb,var(--hl),var(--surface) 72%)}.sheet.fx td.sel::after{display:none}
 .exm small{display:block;color:var(--muted);font-weight:400;font-size:12px;white-space:nowrap}.exm button{font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:40px;white-space:nowrap}.exm button small{text-decoration:none}.exm th:first-child,.two .tbl th:first-child{white-space:nowrap;position:sticky;left:0;background:var(--surface);z-index:1}
 hr{border:0;border-top:1px solid var(--line);margin:8px 0}
-.bal.ext{margin-bottom:12px}.bal.ext~.mute{margin:10px 0}
+.bal.ext{margin-bottom:12px}.bal.ext~.mute{margin:10px 0}.bal.ext i.x{background:var(--xc)}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px}.step button{border:1px solid var(--line);border-radius:12px;font-size:20px;font-weight:700;min-height:44px}.step input:not([type="checkbox"]){text-align:center;padding:10px 2px;appearance:textfield;-moz-appearance:textfield}.step input::-webkit-inner-spin-button{appearance:none;-webkit-appearance:none;margin:0}
+.sheet td.xn2{padding:0}.sheet .xn2 button{width:100%;min-height:32px;font-weight:700;color:var(--ink);text-decoration:none}
